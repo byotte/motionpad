@@ -49,7 +49,7 @@
 #wandbar,#lassobar,#outlineControls{grid-column:2;grid-row:1}
 #outlineControls{border-top:1px solid var(--line)}
 .stageOptions:has(#outlineControls:not([hidden])) #lassobar{display:none}
-#lassobar .lassoOutlineChoice{border-inline-start:1px solid var(--line);padding-inline-start:7px;margin-inline-start:3px}
+#shapeKind:not([hidden])+#selOp:not([hidden]),#lassobar .lassoOutlineChoice{border-inline-start:1px solid var(--line);padding-inline-start:7px;margin-inline-start:3px}
 #wandStep,#outlineStep{font-size:var(--fs-item);font-weight:var(--fw-item);color:var(--ink)}
 #wandbar.hasPreview #wandStep,#outlineStep{display:none}
 #wandbar label[for=toleranceInput]{order:1}
