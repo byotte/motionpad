@@ -81,7 +81,7 @@ function zoneTags(z){const t=[],pc=v=>`${Math.round(v)}%`;
  if(z.wave>0)t.push(['물결',`물결 ${z.wave}`]);
  if(z.twist>0)t.push(['비틀림',`비틀림 ${z.twist}`]);
  if(z.ripple>0)t.push(['파동',`터치 파동 ${z.ripple}`]);
- if(!z.isBase&&z.strength>0&&z.pull>0)t.push(['당김',`잡아당김 ${pc(z.pull)} · 반응 세기 ${z.strength}`]);
+ if(!z.isBase&&z.strength>0&&z.pull>0&&z.pull!==50)t.push(['당김',`잡아당김 ${pc(z.pull)} · 반응 세기 ${z.strength}`]);
  return t}
 function zoneItem(item){const b=document.createElement('button');b.type='button';b.className='chip zoneItem'+(item.id===selected?' active':'')+(item.isBase?' baseChip':'')+(item.hidden?' zoneHidden':'');b.setAttribute('role','option');b.setAttribute('aria-selected',String(item.id===selected));
  const name=document.createElement('span');name.className='zoneName';name.textContent=item.name;if(item.isBase){const star=document.createElement('span');star.className='baseMark';star.textContent='★ ';star.setAttribute('aria-label','몸체');name.prepend(star)}
@@ -108,6 +108,8 @@ $('branchMode').onclick=()=>setMode('branch');$('panMode').onclick=()=>setMode('
 $('brushMode').onclick=()=>setMode('brush');$('eraseMode').onclick=()=>setMode('erase');$('wandMode').onclick=()=>setMode('wand');$('lassoMode').onclick=()=>setMode('lasso');$('ellipseMode').onclick=()=>setMode('ellipse');$('editMode').onclick=()=>setMode('edit');$('showZones').onchange=()=>{};
 $('brushInput').oninput=e=>{brushSize=Number(e.target.value);$('brushValue').textContent=brushSize+'%'};$('toleranceInput').oninput=e=>$('toleranceValue').textContent=e.target.value;$('magnetInput').oninput=e=>$('magnetValue').textContent=e.target.value+'%';
 for(const {key,ui} of ZONE_UI){const id=ui.input,conv=ui.fromInput||(ui.check?x=>x:Number);$(id).addEventListener(ui.event||'input',e=>{const z=getSelected();if(!z)return;const value=conv(ui.check?e.target.checked:e.target.value);if(z[key]===value)return;z[key]=value;if(ui.mask)markMask();if(key==='name')updateUI();else updateValues();scheduleSave();if(!ui.noPreview)previewMotion()})}
+// 축을 켰는데 축 자리가 영역 밖이면(옛 파일·샘플의 붓·올가미 영역은 그림 한가운데였다) 영역 안 가운데로 옮긴다
+$('pivotEnabledInput').addEventListener('input',e=>{const z=getSelected();if(!z||!e.target.checked)return;const b=zoneBits(z),i=clamp(Math.floor(z.pivotY*TILE),0,TILE-1)*TILE+clamp(Math.floor(z.pivotX*TILE),0,TILE-1);if(b[i])return;const c=bitsCentroid(b);if(!c)return;[z.pivotX,z.pivotY]=nearestInBits(b,c[0],c[1]);scheduleSave()});
 for(const {ui} of ZONE_UI){const e=$(ui.input);e.addEventListener('pointerdown',ev=>{if(getSelected())rememberOnChange(ev.currentTarget)},{passive:true});e.addEventListener('focus',ev=>{if(getSelected())rememberOnChange(ev.currentTarget)})}
 async function deleteZone(){const z=getSelected();if(!z)return;if(!await askConfirm({title:'영역 삭제',message:`‘${z.name}’ 영역과 그 움직임 설정을 지울까요? 실행 취소로 되돌릴 수 있습니다.`,ok:'영역 삭제'}))return;if(!zones.includes(z))return;remember();zones=zones.filter(a=>a.id!==z.id);if(z.isBase){baseClipEnabled=false;lastBaseSignature=''}selected=zones[0]?.id||null;updateUI();markMask();scheduleSave()}
 $('toolDeleteBtn').onclick=()=>{if(!getSelected()){setStatus('지울 영역을 먼저 선택해 주세요.');return}deleteZone()};$('toolDuplicateBtn').onclick=()=>{if(!getSelected()){setStatus('복제할 영역을 먼저 선택해 주세요.');return}duplicateZone()};function duplicateZone(){const z=getSelected();if(!z)return;if(zones.length>=LIMIT){setStatus('영역 개수 제한입니다.');return}remember();const copy=structuredClone(clean(z));copy.tailCutout=false;copy.isBase=false;copy.id=newId();copy.name=z.name+' 복사';copy.x=clamp(copy.x+.03,0,1);copy.y=clamp(copy.y+.03,0,1);if(copy.pivotX!=null)copy.pivotX=clamp(copy.pivotX+.03,0,1);if(copy.pivotY!=null)copy.pivotY=clamp(copy.pivotY+.03,0,1);if(Array.isArray(copy.spine))copy.spine.forEach(p=>{p[0]=clamp(p[0]+.03,0,1);p[1]=clamp(p[1]+.03,0,1)});if(Array.isArray(copy.branch))copy.branch.forEach(p=>{p[0]=clamp(p[0]+.03,0,1);p[1]=clamp(p[1]+.03,0,1)});if(Array.isArray(copy.extraPivots))copy.extraPivots.forEach(p=>{p[0]=clamp(p[0]+.03,0,1);p[1]=clamp(p[1]+.03,0,1)});if(copy.kind==='brush')copy.strokes.forEach(st=>st.points.forEach(p=>{p[0]=clamp(p[0]+.03,0,1);p[1]=clamp(p[1]+.03,0,1)}));if(copy.kind==='polygon')copy.polygon.forEach(p=>{p[0]=clamp(p[0]+.03,0,1);p[1]=clamp(p[1]+.03,0,1)});const zz=sanitize(copy,zones.length);if(zz.kind==='raster'){rasterize(zz);recalcRaster(zz)}zones.push(zz);selected=zz.id;markMask();updateUI();scheduleSave();setMode('edit')}
@@ -127,7 +129,7 @@ function addShape(shape){
   markMask();updateUI();scheduleSave();return true}
  if(z||op==='subtract'){const temp=sanitize(shape,zones.length);return applySelectionBits(rasterize(temp))}
  if(zones.length>=LIMIT){setStatus(`영역 최대 ${LIMIT}개`);return false}
- remember();const n=sanitize({...newZoneDefaults(),id:newId(),name:nextZoneName(),...shape},zones.length);zones.push(n);selected=n.id;markMask();updateUI();scheduleSave();return true}
+ remember();const n=sanitize({...newZoneDefaults(),id:newId(),name:nextZoneName(),...shape},zones.length);zones.push(n);selected=n.id;noteNewZone(n);markMask();updateUI();scheduleSave();return true}
 function addEllipse(x,y,rx=.12,ry=.12){return addShape({kind:'ellipse',x,y,rx,ry})}
 function bitsToRuns(bits){const runs=[];let i=0;while(i<bits.length){if(!bits[i]){i++;continue}let st=i;while(i<bits.length&&bits[i])i++;runs.push([st,i-st])}return runs}
 function runsToBits(runs){const bits=new Uint8Array(TILE*TILE);for(const [st,len] of runs||[])bits.fill(1,clamp(st,0,bits.length),clamp(st+len,0,bits.length));return bits}
@@ -136,7 +138,7 @@ function rasterize(z){if(z.kind==='raster'){if(Math.abs((z.x||0)-(z.baseX??z.x))
 function paintBits(bits,points,r,subtract){const c=document.createElement('canvas');c.width=c.height=TILE;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='white';g.strokeStyle='white';strokePath(g,{points,r},TILE,TILE);const a=g.getImageData(0,0,TILE,TILE).data;for(let i=0;i<bits.length;i++)if(a[i*4+3]>75)bits[i]=subtract?0:1}
 function recalcRaster(z){const bits=runsToBits(z.runs);let minX=TILE,minY=TILE,maxX=0,maxY=0,hit=false;for(let i=0;i<bits.length;i++)if(bits[i]){const x=i%TILE,y=(i/TILE)|0;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);hit=true}if(hit){z.x=(minX+maxX)/(2*TILE);z.y=(minY+maxY)/(2*TILE);z.rx=Math.max(.009,(maxX-minX)/(2*TILE));z.ry=Math.max(.009,(maxY-minY)/(2*TILE));z.baseX=z.x;z.baseY=z.y;z.rot=0;z.scale=1}}
 function addBrush(points,r){const sel=getSelected(),append=sel&&!sel.locked;// 붓은 선택 방식과 무관하게 선택한 영역에 더한다(빼기는 지우개)
-if(!append&&zones.length>=LIMIT){setStatus(`영역은 최대 ${LIMIT}개까지입니다.`);return}remember();if(append){{const bits=rasterize(sel);paintBits(bits,points,r,false);sel.runs=bitsToRuns(bits);recalcRaster(sel)}}else{const z=sanitize({...newZoneDefaults(),id:newId(),name:nextZoneName(),kind:'brush',strokes:[{points,r}]},zones.length);zones.push(z);selected=z.id}markMask();updateUI();scheduleSave()}
+if(!append&&zones.length>=LIMIT){setStatus(`영역은 최대 ${LIMIT}개까지입니다.`);return}remember();if(append){{const bits=rasterize(sel);paintBits(bits,points,r,false);sel.runs=bitsToRuns(bits);recalcRaster(sel)}}else{const z=sanitize({...newZoneDefaults(),id:newId(),name:nextZoneName(),kind:'brush',strokes:[{points,r}]},zones.length);zones.push(z);selected=z.id;noteNewZone(z)}markMask();updateUI();scheduleSave()}
 function eraseBrush(points,r){const z=getSelected();if(!z){setStatus('먼저 지울 영역을 선택해 주세요.');return}if(z.locked){setStatus('잠긴 영역은 편집할 수 없습니다.');return}remember();const bits=rasterize(z);paintBits(bits,points,r,true);z.runs=bitsToRuns(bits);recalcRaster(z);markMask();updateUI();scheduleSave()}
 function applySelectionBits(bits){const name=nextZoneName();
  const z=editableSelected(),op=selectOp();
@@ -150,7 +152,7 @@ function applySelectionBits(bits){const name=nextZoneName();
  }else{
   if(op==='subtract'){setStatus('뺄 영역을 먼저 선택해 주세요.');return false}
   if(zones.length>=LIMIT){setStatus('영역 개수 제한입니다.');return false}
-  remember();const n=sanitize({...newZoneDefaults(),id:newId(),kind:'raster',name,x:.5,y:.5,rx:.25,ry:.25,runs:bitsToRuns(bits)},zones.length);recalcRaster(n);zones.push(n);selected=n.id;
+  remember();const n=sanitize({...newZoneDefaults(),id:newId(),kind:'raster',name,x:.5,y:.5,rx:.25,ry:.25,runs:bitsToRuns(bits)},zones.length);recalcRaster(n);zones.push(n);selected=n.id;noteNewZone(n);
  }
  markMask();updateUI();scheduleSave();return true}
 // A-8: 숫자는 평소 항목 글자색, 기준값과 다를 때만 강조색(내가 뭘 바꿨는지 보이게). 기준값은 여기 한 곳에서 정한다.
@@ -280,3 +282,31 @@ function paintZoneMenuOrder(z){
 for(const [id,fn] of [['zoneMenuHide',z=>toggleZoneHidden(z)],['zoneMenuUp',z=>moveZone(z,1)],['zoneMenuDown',z=>moveZone(z,-1)]])$(id).onclick=()=>{const z=zones.find(a=>a.id===zoneMenuTarget);$('zoneMenuDialog').close();if(z)fn(z)};
 // 새 영역은 '빈자리 채우기'를 켠 채로 만든다(한 그림에 4개까지라 넘치면 끈 채로). 크게 움직이거나 돌 때 뒤 빈자리가 자연스럽다.
 function newZoneDefaults(){return {tailCutout:tailCutoutZones().length<TAIL_MAX}}
+// 새 영역을 만든 직후 한 번: ① 그림 절반 넘게 덮거나 다른 영역을 품는 큰 영역은 빈자리 채우기를 켜지 않는다(4칸을 아끼고, 위에 쌓을 작은 영역이 쓰게).
+// ② 다른 영역을 통째로 품으면 그 영역들 아래로 넣는다(뒤가 위: 작은 영역이 계속 터치를 받는다). ③ 4칸이 다 차서 꺼진 채 만들었으면 알린다.
+// 반환: 안내줄에 띄울 말(없으면 '')
+function zoneBits(z){const d=rawMaskCanvas(z).getContext('2d').getImageData(0,0,TILE,TILE).data,b=new Uint8Array(TILE*TILE);for(let i=0;i<b.length;i++)b[i]=d[i*4+3]>100?1:0;return b}
+function bitsCentroid(b){let n=0,x=0,y=0;for(let i=0;i<b.length;i++)if(b[i]){n++;x+=i%TILE;y+=(i/TILE)|0}return n?[(x/n+.5)/TILE,(y/n+.5)/TILE]:null}
+function nearestInBits(b,tx,ty){let best=Infinity,bi=-1;const X=tx*TILE,Y=ty*TILE;for(let i=0;i<b.length;i++)if(b[i]){const dx=i%TILE+.5-X,dy=((i/TILE)|0)+.5-Y,d=dx*dx+dy*dy;if(d<best){best=d;bi=i}}return bi<0?[tx,ty]:[(bi%TILE+.5)/TILE,(((bi/TILE)|0)+.5)/TILE]}
+// 축을 쓰는 프리셋(꼬리·긴 머리·목도리·귀): 붙은 쪽이 고정돼야 하므로, 사용자가 축을 켠 적이 없으면 영역에서 몸체(없으면 그림 가운데)에 가장 가까운 점에 축을 둔다.
+function placePresetPivot(z){
+ const mine=zoneBits(z),base=getBase();let t=[.5,.5];
+ if(base&&base!==z){const c=bitsCentroid(zoneBits(base));if(c)t=c}
+ const p=nearestInBits(mine,t[0],t[1]);z.pivotX=p[0];z.pivotY=p[1];z.chainNodes=null;
+}
+function settleNewZone(z){
+ const bitsOf=zoneBits,mine=bitsOf(z);let area=0;for(const v of mine)area+=v;
+ // 축 기본 자리: 영역 안에서 무게중심에 가장 가까운 점(전에는 붓·올가미·마술봉 영역이 그림 한가운데 = 영역 밖이 되기도 했다)
+ const c=bitsCentroid(mine);if(c){const p=nearestInBits(mine,c[0],c[1]);z.pivotX=p[0];z.pivotY=p[1]}
+ const inside=[];
+ for(const o of zones){if(o===z||o.isBase||o.hidden)continue;const b=bitsOf(o);let n=0,k=0;for(let i=0;i<b.length;i++)if(b[i]){n++;if(mine[i])k++}if(n&&k>=n*.9)inside.push(o)}
+ const notes=[];
+ if(z.tailCutout&&(area>=mine.length*.5||inside.length)){z.tailCutout=false}
+ else if(!z.tailCutout&&tailCutoutZones().length>=TAIL_MAX)notes.push(`빈자리 채우기는 ${TAIL_MAX}개까지라 이 영역은 꺼 두었습니다`);
+ if(inside.length){
+  const first=Math.min(...inside.map(o=>zones.indexOf(o))),at=zones.indexOf(z);
+  if(first<at){zones.splice(at,1);zones.splice(first,0,z);hitSpots=[];hitCracks=[];notes.push(`안에 든 영역(${inside.map(o=>`‘${o.name}’`).join(', ')})이 계속 터치를 받도록 그 아래에 두었습니다`)}
+ }
+ return notes.length?`‘${z.name}’: ${notes.join('. ')}.`:'';
+}
+function noteNewZone(z){const m=settleNewZone(z);if(m)setTimeout(()=>setStatus(m),0)}

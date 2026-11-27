@@ -98,9 +98,11 @@ $('presetInput').onchange=e=>{
  if(preset===z.preset)return;
  remember();
  if(preset==='custom'){z.preset='custom';markMask();updateQuickMotion(z);scheduleSave();return}
+ const hadPivot=z.pivotEnabled;
  if(!applyMotionPreset(z,preset))return;
+ const autoPivot=!hadPivot&&z.pivotEnabled;if(autoPivot)placePresetPivot(z);
  markMask();updateUI();scheduleSave();previewMotion();
- setStatus('프리셋을 적용했습니다. 그림을 터치해 보세요.');
+ setStatus(autoPivot?'프리셋을 적용했습니다. 붙은 쪽에 축을 두었습니다. 자리가 다르면 ‘축과 가이드 선 → 축 지정’으로 옮겨 주세요.':'프리셋을 적용했습니다. 그림을 터치해 보세요.');
 };
 function applyPlayerVisibility(){
   const box=$('viewerAudio');box.hidden=!playerVisible;
