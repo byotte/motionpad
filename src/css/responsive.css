@@ -100,8 +100,6 @@
 /* ── 11. 터치 기기·좁은 화면: 손가락으로 누르기 쉬운 높이 ── */
 @media (pointer:coarse),(max-width:779px){
   .stageOptions{grid-template-rows:42px;height:43px}
-  /* 고른 도구에 옵션이 없으면(만져 보기·이동·화면 이동 등) 빈 띠를 접어 캔버스에 자리를 준다 */
-  .stageOptions:not(:has(>.brushbar:not([hidden]))){height:0;border-bottom:0}
   #outlineControls{grid-column:1/-1;gap:4px;padding-inline:4px}
   #outlineControls label{font-size:0}
   #outlineControls input[type=range]{width:90px}
