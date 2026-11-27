@@ -1,7 +1,7 @@
 // G-2 1단계: 연속 움직임 영상의 끝·처음 이음매가 얼마나 티 나는지. 꼬리(바람)·몸체 호흡이 있는 그림을 4초 영상으로 저장하고
 // 끝 직전·끝·처음 프레임을 나란히 붙여 본다. node tools/motion/loop_seam.js → docs/progress/img/G-loop-seam.png, tools/motion/out/loop/seam.mp4
 'use strict';
-const { chromium } = require('playwright');require('../baseline/detail_mode');
+const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(__dirname, 'out/loop');
 fs.mkdirSync(OUT, { recursive: true });

@@ -134,7 +134,7 @@ async function applyCrop(c){
  restoreExtra(extra);
  hitSpots=[];hitCracks=[];
  undoStack=[];redoStack=[];refreshHistory();
- closeCrop();markZonesKnown();markMask();updateUI();scheduleSave();
+ closeCrop();markMask();updateUI();scheduleSave();
  setStatus(`그림을 잘랐습니다 · ${px.w}×${px.h}`+(gone.length?` · 지운 영역 ${gone.length}개`:''));
  return true;
 }

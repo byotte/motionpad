@@ -97,9 +97,8 @@ $('presetInput').onchange=e=>{
  const preset=e.target.value;
  if(preset===z.preset)return;
  remember();
- if(preset==='custom'){z.preset='custom';z.level='';markMask();updateQuickMotion(z);scheduleSave();renderCard();return}
+ if(preset==='custom'){z.preset='custom';markMask();updateQuickMotion(z);scheduleSave();return}
  if(!applyMotionPreset(z,preset))return;
- z.level='m';
  markMask();updateUI();scheduleSave();previewMotion();
  setStatus('프리셋을 적용했습니다. 그림을 터치해 보세요.');
 };
@@ -292,7 +291,6 @@ document.addEventListener('click',e=>{
  input.dispatchEvent(new Event('input',{bubbles:true}));
  input.dispatchEvent(new Event('change',{bubbles:true}));
 },true);
-$('faceAddBtn').onclick=()=>{const f=$('faceOnInput');if(!f.checked)f.click()};
 // F-2: 터치 반응이 일어날 때 폰 진동(세게 칠수록 조금 길게, 최대 20ms). 진동이 없는 기기(아이폰 등)는 스위치를 감추고 아무 일도 없다.
 // 브라우저에 기억(앱 설정). 녹화 중에는 진동하지 않는다.
 const canVibrate=typeof navigator.vibrate==='function';

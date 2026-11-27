@@ -18,7 +18,6 @@ const ZONE_FIELDS=[
  {key:'sfx',save:z=>z.sfx,read:z=>typeof z.sfx==='string'&&/^[a-z-]{1,24}$/.test(z.sfx)?z.sfx:'',ui:{input:'zoneSfxInput',fromInput:x=>x,event:'change',noPreview:true}},
  // H-3: 숨긴 영역은 움직이지 않고 터치에도 안 잡힌다(없는 것처럼). 목록에는 흐리게 남는다.
  {key:'hidden',save:z=>!!z.hidden,read:z=>z.hidden===true&&!z.isBase},
- {key:'level',save:z=>z.level,read:z=>['s','m','l'].includes(z.level)?z.level:''},
  {key:'breathSpeed',save:z=>z.breathSpeed,read:z=>clamp(zNum(z.breathSpeed,1),.2,3)},
  {key:'isBase',save:z=>!!z.isBase,read:z=>!!z.isBase},
  {key:'id',save:z=>z.id,read:z=>String(z.id||newId())},
