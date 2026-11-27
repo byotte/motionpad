@@ -218,6 +218,8 @@ void main(){
    flowVector+=vec2(fl.y,fl.z)*fl.x*mask;
    flowWeight+=fl.x*mask;
  }
+ // 떼어 낸 층(빈자리 채우기)도 그 아래 영역들의 움직임을 따라간다. 안 그러면 아래 영역(예: 그림 전체)이 움직일 때 위 층만 제자리라 경계에서 그림이 갈라진다.
+ cs0+=shift;cs1+=shift;cs2+=shift;cs3+=shift;
  // With a separated foreground, ambient transforms sample the base only.
  if(u_baseExclude>.5){
    float tw=pow(clamp(1.0-v_uv.y,0.0,1.0),1.5);
