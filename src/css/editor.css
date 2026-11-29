@@ -122,16 +122,4 @@ button[data-help]:hover::before{color:var(--ink)}
 .dlgHelp{margin:var(--sp2) 0 0;padding-top:var(--sp1);border-top:1px solid var(--groupLine);font-size:var(--fs-help);color:var(--help)}
 @media (hover:hover){.helpName{cursor:help}}
 /* 여러 개 중 하나를 고르는 버튼 줄(자르기 비율). 고른 것 = 굵은 테두리(바탕은 채우지 않음) */
-.seg{display:inline-flex;gap:var(--sp1);min-width:0}
-.seg button{min-height:var(--ctl-h);padding:0 8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--item);font:inherit;font-size:var(--fs-item);white-space:nowrap;cursor:pointer}
 /* H-4 자르기 틀: 바깥은 어둡게(넓은 그림자), 모서리 손잡이 넷, 아래에 비율·자르기 줄 */
-.cropBox{position:absolute;z-index:7;box-sizing:border-box;border:2px solid var(--accent);box-shadow:0 0 0 9999px var(--backdrop);cursor:move;touch-action:none}
-.cropBox[hidden],.cropBar[hidden]{display:none}
-.cropBox i{position:absolute;width:18px;height:18px;border:3px solid var(--accent);background:transparent}
-.cropBox i[data-h="nw"]{left:-4px;top:-4px;border-width:3px 0 0 3px;cursor:nwse-resize}
-.cropBox i[data-h="ne"]{right:-4px;top:-4px;border-width:3px 3px 0 0;cursor:nesw-resize}
-.cropBox i[data-h="sw"]{left:-4px;bottom:-4px;border-width:0 0 3px 3px;cursor:nesw-resize}
-.cropBox i[data-h="se"]{right:-4px;bottom:-4px;border-width:0 3px 3px 0;cursor:nwse-resize}
-.cropBar{position:absolute;left:50%;bottom:var(--sp2);z-index:8;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--sp2);max-width:calc(100% - 16px);padding:var(--sp1) var(--sp2);border:1px solid var(--line);border-radius:var(--r-box);background:var(--glass);box-shadow:var(--shadow);transform:translateX(-50%)}
-.cropBar .seg button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
-.cropSize{color:var(--help);font-size:var(--fs-help);font-variant-numeric:tabular-nums}

@@ -1,4 +1,4 @@
-function stateSnapshot(){return JSON.stringify({zones:zones.map(clean),selected,base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},ambient:{...ambient},mask:{color:$('maskColorInput').value,opacity:$('maskOpacityInput').value},face:faceHistory()})}
+function stateSnapshot(){return JSON.stringify({img:imageVersion,zones:zones.map(clean),selected,base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},ambient:{...ambient},mask:{color:$('maskColorInput').value,opacity:$('maskOpacityInput').value},face:faceHistory()})}
 // E5: 표정 창은 창을 연 뒤에 쌓인 기록만 되돌린다. 바닥 = 창을 열 때 기록 깊이(앞에서 밀려난 칸 수를 더한 절대 위치).
 let historyShifts=0,exprUndoFloor=Infinity,exprRedoFloor=0;
 function exprCanUndo(){return undoStack.length+historyShifts>exprUndoFloor}
@@ -9,8 +9,8 @@ function pushHistory(snap){
  while(undoStack.length>35||undoStack.reduce((n,v)=>n+v.length,0)>9_000_000){undoStack.shift();historyShifts++}
  redoStack=[];
 }
-function historyUndo(){if(!undoStack.length)return false;redoStack.push(stateSnapshot());historyApply(undoStack.pop());return true}
-function historyRedo(){if(!redoStack.length)return false;undoStack.push(stateSnapshot());historyApply(redoStack.pop());return true}
+function historyUndo(){if(historyBusy||!undoStack.length)return false;redoStack.push(stateSnapshot());historyApply(undoStack.pop(),'실행 취소했습니다');return true}
+function historyRedo(){if(historyBusy||!redoStack.length)return false;undoStack.push(stateSnapshot());historyApply(redoStack.pop(),'다시 실행했습니다');return true}
 function refreshHistory(){
  $('undoBtn').disabled=!undoStack.length&&!(mode==='lasso'&&lassoSegments.length);$('redoBtn').disabled=!redoStack.length;
  exprRedoFloor=Math.min(exprRedoFloor,redoStack.length);
@@ -35,7 +35,11 @@ function commitPendingHistory(){
 document.addEventListener('input',commitPendingHistory,true);
 document.addEventListener('change',commitPendingHistory,true);
 document.addEventListener('focusout',e=>{if(pendingHistory?.el===e.target)pendingHistory=null},true);
-function historyApply(snap){pendingHistory=null;const d=JSON.parse(snap);if(d.face)applyFaceHistory(d.face);zones=d.zones.slice(0,LIMIT).map(sanitize);normalizeBaseOrder();baseClipEnabled=!!d.base?.clip;baseBackgroundExclude=d.base?.exclude!==false;baseEdge=clamp(d.base?.edge??1,0,8);lastBaseSignature='';selected=d.selected;if(!getSelected())selected=zones[0]?.id||null;if(d.ambient){Object.assign(ambient,d.ambient);$('ambientOn').checked=ambient.enabled;for(const [k,id] of [['breath','ambientBreath'],['sway','ambientSway'],['light','ambientLight']])$(id).value=ambient[k];updateAmbientLabels();paintFaceOptions()}if(d.mask){$('maskColorInput').value=d.mask.color;$('maskOpacityInput').value=d.mask.opacity;$('maskOpacityValue').textContent=d.mask.opacity+'%'}markMask();updateUI();refreshBaseUI();scheduleSave();refreshHistory();leaveFacePlaceMode()}
+// 판이 다르면 먼저 그림을 바꿔 끼운 뒤(비동기) 나머지를 적용한다. 그동안 되돌리기는 잠근다.
+function historyApply(snap,label){const d=JSON.parse(snap);
+ if(d.img!=null&&d.img!==imageVersion&&imageVersions.has(d.img)){historyBusy=true;replaceImage(imageVersions.get(d.img),d.img).then(()=>{historyApplyState(d);if(label)setStatus(`${label} · 그림 ${sourceSize.w}×${sourceSize.h}`)}).catch(e=>showNotice('되돌리기','그림을 되돌리지 못했습니다.'+why(e))).finally(()=>{historyBusy=false;refreshHistory()});return}
+ historyApplyState(d)}
+function historyApplyState(d){pendingHistory=null;if(d.face)applyFaceHistory(d.face);zones=d.zones.slice(0,LIMIT).map(sanitize);normalizeBaseOrder();baseClipEnabled=!!d.base?.clip;baseBackgroundExclude=d.base?.exclude!==false;baseEdge=clamp(d.base?.edge??1,0,8);lastBaseSignature='';selected=d.selected;if(!getSelected())selected=zones[0]?.id||null;if(d.ambient){Object.assign(ambient,d.ambient);$('ambientOn').checked=ambient.enabled;for(const [k,id] of [['breath','ambientBreath'],['sway','ambientSway'],['light','ambientLight']])$(id).value=ambient[k];updateAmbientLabels();paintFaceOptions()}if(d.mask){$('maskColorInput').value=d.mask.color;$('maskOpacityInput').value=d.mask.opacity;$('maskOpacityValue').textContent=d.mask.opacity+'%'}markMask();updateUI();refreshBaseUI();scheduleSave();refreshHistory();leaveFacePlaceMode()}
 $('undoBtn').onclick=()=>{if(mode==='lasso'&&lassoSegments.length){$('lassoUndo').click();return}clearSelectionDrafts();if(historyUndo())setStatus('실행 취소했습니다.')};
 $('redoBtn').onclick=()=>{clearSelectionDrafts();if(historyRedo())setStatus('다시 실행했습니다.')};
 function recalcPolygon(z){let x0=1,y0=1,x1=0,y1=0;for(const p of z.polygon){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}z.x=(x0+x1)/2;z.y=(y0+y1)/2;z.rx=Math.max(.009,(x1-x0)/2);z.ry=Math.max(.009,(y1-y0)/2)}

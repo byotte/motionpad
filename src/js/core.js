@@ -10,6 +10,10 @@ let baseClipEnabled=false,baseBackgroundExclude=true,baseEdge=1,baseMaskCanvas=n
 let pointers=new Map(),gesture=null,brushSize=10,viewerOpen=false,previousMode='brush',last=performance.now(),elapsed=0;
 let undoStack=[],redoStack=[],lastHistoryJSON='',imagePixels=null,edgeScores=null,audioBlob=null,audioName='',sfxBlob=null,sfxName='',sfxBuffer=null,audioCtx=null,audioMaster=null,musicTimer=null,musicPlaying=false,musicTick=0,effectMuted=false;
 const stopEvent=e=>e.preventDefault();
+// 그림 판 기록: 자르기·크기 바꾸기 전 그림을 메모리에 남겨 되돌리기로 돌아간다. 되돌리기 기록에는 판 번호(img)만 적는다.
+// imageSwap = 지금 바꿔 끼우는 판 번호(useBlob이 새 그림 열기와 구별). 새 그림·프로젝트를 열면 판을 모두 비운다.
+const IMAGE_KEEP=4;// 지금 판 + 이전 3장
+let imageVersion=0,imageVersionCount=0,imageSwap=null,historyBusy=false;const imageVersions=new Map();
 const MOTION_PRESETS=Object.freeze({
  soft:{strength:15,spring:11,damping:74,ripple:5,feather:19},
  breathing:{strength:30,spring:8,damping:88,breath:18,breathSpeed:.85,feather:23,spread:10},// 세기는 볼 탄성 수준(2026-11-17 올림)

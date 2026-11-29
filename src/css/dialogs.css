@@ -161,3 +161,28 @@
 .exprHist .btn{border-color:transparent;background:transparent}
 .exprHist+.exprZoom{margin-left:0}
 #exprPreview{cursor:grab}
+
+/* 그림 크기·자르기 창 */
+#sizeDialog .sizeMode{margin-bottom:var(--sp1)}
+#sizeDialog .mini{margin:var(--sp1) 0 var(--sp2)}
+.sizeInputs{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:var(--sp1) var(--sp2)}
+.saveDialog .sizeInputs label{margin:0;font-size:var(--fs-item);color:var(--item)}
+.sizeInputs input{width:100%;min-width:0}
+.sizeOpts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp2);margin:var(--sp2) 0}
+.sizeShapes{display:inline-flex;gap:var(--sp1)}
+.sizeShapes .chip{min-height:var(--ctl-h);padding:0 8px;border:1px solid var(--line)}
+.sizeStage{display:flex;align-items:center;justify-content:center;gap:var(--sp3);padding:var(--sp2);border-radius:var(--r-box);background:var(--groupBg)}
+.sizePreview{position:relative;flex:none;overflow:hidden;touch-action:none}
+.sizePreview canvas{display:block;width:100%;height:100%}
+.sizeBox{position:absolute;box-sizing:border-box;border:2px solid var(--accent);box-shadow:0 0 0 999px var(--backdrop);cursor:move;touch-action:none}
+.sizeBox i{position:absolute;width:14px;height:14px;border:3px solid var(--accent)}
+.sizeBox i[data-h="nw"]{left:-3px;top:-3px;border-width:3px 0 0 3px;cursor:nwse-resize}
+.sizeBox i[data-h="ne"]{right:-3px;top:-3px;border-width:3px 3px 0 0;cursor:nesw-resize}
+.sizeBox i[data-h="sw"]{left:-3px;bottom:-3px;border-width:0 0 3px 3px;cursor:nesw-resize}
+.sizeBox i[data-h="se"]{right:-3px;bottom:-3px;border-width:0 3px 3px 0;cursor:nwse-resize}
+.sizeBox.resize{box-shadow:none;border-style:dashed;cursor:default}
+.sizeBox.resize i{display:none}
+.sizeAnchor{display:grid;grid-template-columns:repeat(3,28px);grid-auto-rows:28px;gap:2px;flex:none}
+.sizeAnchor button{padding:0;border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--item);font:inherit;font-size:var(--fs-item);cursor:pointer}
+.sizeAnchor button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
+.sizeAnchor[hidden],.sizeShapes[hidden]{display:none}

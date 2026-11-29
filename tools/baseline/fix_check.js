@@ -42,6 +42,30 @@ const results = [];
 const report = (id, ok, info) => { results.push({ id, ok }); console.log((ok ? '통과' : '실패'), id, info || ''); };
 const tests = {
 
+  // 그림 크기·자르기 창: 크기 바꾸기 50% → 되돌리기 → 다시 실행, 잘라내기 60%·위 가운데 기준 → 되돌리면 영역·크기 그대로 돌아옴
+  async sz(browser) {
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(FIXTURE), [Object.assign({}, ZONE, { id: 'a', name: '아래', x: .5, y: .85, rx: .08, ry: .05 })], {}), 'sz');
+    const info = () => page.evaluate(() => { const s = window.MotionPadDebug.state(); return s.image.join('x') + '/' + s.zones.map(z => z.name).join(','); });
+    const wait = () => page.waitForFunction(() => !historyBusy).then(() => rafs(page, 4));
+    const start = await info();
+    await page.evaluate(() => document.getElementById('menuCrop').click());
+    await page.fill('#sizeW', '50'); await page.click('#sizeApply'); await page.waitForFunction(s => window.MotionPadDebug.state().image.join('x') !== s, start.split('/')[0]);
+    const half = await info();
+    await page.click('#sizeDialog .dlgX'); await page.click('#undoBtn'); await wait(); const back = await info();
+    await page.click('#redoBtn'); await wait(); const again = await info(); await page.click('#undoBtn'); await wait();
+    await page.evaluate(() => document.getElementById('menuCrop').click());
+    await page.click('#sizeDialog label:has-text("잘라내기")'); await page.fill('#sizeW', '60'); await page.click('#sizeAnchor [data-a="1,0"]');
+    await page.click('#sizeApply'); await page.waitForSelector('#confirmDialog[open]'); await page.click('#confirmOk');
+    await page.waitForFunction(s => window.MotionPadDebug.state().image.join('x') !== s, start.split('/')[0]); const cut = await info();
+    await page.click('#sizeDialog .dlgX'); await page.click('#undoBtn'); await wait(); const restored = await info();
+    log.push(start, half, back, again, cut, restored);
+    const [W, H] = start.split('/')[0].split('x').map(Number);
+    const ok = back === start && restored === start && again === half && half.startsWith(Math.round(W / 2) + 'x' + Math.round(H / 2)) && cut.endsWith('/') && !page.errors.length;
+    report('sz', ok, log.join(' → ') + (page.errors[0] || ''));
+    await page.context().close();
+  },
+
   // 터치 재작업: 톡 치면 누른 쪽이 안쪽으로 · 길게 누르면 더 깊이 · 떼면 반대로 튀며 돌아옴 · 갸웃은 양 끝에서 머묾 · 계속 돌기는 계속 늚 · 영역 그리는 동안 저절로 움직임 멈춤 · 새 영역은 빈자리 채우기 켬
   async t(browser) {
     const page = await newPage(browser), log = [];

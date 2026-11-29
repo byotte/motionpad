@@ -19,3 +19,12 @@
  <div class="blinkFooter"><p id="blinkHint" role="status"></p></div>
 </dialog>
 <dialog class="saveDialog layoutDialog" id="maskDialog"><header class="dlgHead"><h2>선택 영역 표시</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus></div></dialog>
+<dialog id="sizeDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>그림 크기·자르기</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1">
+<div class="selOp sizeMode" role="radiogroup" aria-label="할 일"><label><input type="radio" name="sizeMode" value="resize" checked><span>크기 바꾸기</span></label><label><input type="radio" name="sizeMode" value="crop"><span>잘라내기</span></label></div>
+<p class="mini" id="sizeModeHint"></p>
+<div class="sizeInputs"><label for="sizeW">가로</label><input id="sizeW" type="number" inputmode="decimal" min="1" step="1"><label for="sizeH">세로</label><input id="sizeH" type="number" inputmode="decimal" min="1" step="1"><select id="sizeUnit" aria-label="단위"><option value="pct">%</option><option value="px">px</option></select></div>
+<div class="sizeOpts"><label class="toggle"><input id="sizeKeepRatio" type="checkbox" checked>비율 유지</label><span class="sizeShapes" id="sizeShapes" role="group" aria-label="모양"><button type="button" class="chip" data-r="0.5625">9:16</button><button type="button" class="chip" data-r="0.75">3:4</button><button type="button" class="chip" data-r="1">1:1</button></span></div>
+<div class="sizeStage"><div class="sizePreview" id="sizePreview"><canvas id="sizeThumb"></canvas><div class="sizeBox" id="sizeBox"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div>
+<div class="sizeAnchor" id="sizeAnchor" role="group" aria-label="기준(남길 쪽)"><button type="button" data-a="0,0" aria-label="왼쪽 위">↖</button><button type="button" data-a="1,0" aria-label="위 가운데">↑</button><button type="button" data-a="2,0" aria-label="오른쪽 위">↗</button><button type="button" data-a="0,1" aria-label="왼쪽 가운데">←</button><button type="button" data-a="1,1" aria-label="가운데">●</button><button type="button" data-a="2,1" aria-label="오른쪽 가운데">→</button><button type="button" data-a="0,2" aria-label="왼쪽 아래">↙</button><button type="button" data-a="1,2" aria-label="아래 가운데">↓</button><button type="button" data-a="2,2" aria-label="오른쪽 아래">↘</button></div></div>
+<p class="videoEstimate" id="sizeResult"></p>
+</div><footer class="dlgFoot"><button class="btn primary" id="sizeApply" type="button">적용</button></footer></dialog>
