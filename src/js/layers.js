@@ -22,9 +22,10 @@ async function drawOutfitLayers(g,W,H){
   if(!l.visible)continue;
   let im;try{im=await layerImage(l.key)}catch(_){continue}
   g.drawImage(im,l.x*W,l.y*H,l.w*W,l.h*H);
+  noteLayerAlpha(l,im);// 손가락 아래 레이어 찾기용(materials.js)
  }
 }
-function layerMeta(l){return {key:l.key,id:l.id,x:l.x,y:l.y,w:l.w,h:l.h,initial:l.initial,visible:l.visible}}
+function layerMeta(l){return {key:l.key,id:l.id,x:l.x,y:l.y,w:l.w,h:l.h,initial:l.initial,visible:l.visible,material:l.material||0}}
 function historyLayers(){return outfitLayers.map(layerMeta)}
 function applyLayerHistory(list){outfitLayers=(list||[]).filter(l=>layerBlobs.has(l.key)).map(l=>({...l}))}
 function layersDiffer(list){return JSON.stringify(list||[])!==JSON.stringify(historyLayers())}
@@ -48,7 +49,7 @@ function restoreLayers(list){
   if(!(e?.blob instanceof Blob))continue;
   const n=(v,d)=>Number.isFinite(v)?v:d;
   const w=clamp(n(e.w,1),.0005,64),h=clamp(n(e.h,1),.0005,64);
-  out.push({key:layerKeyFor(e.blob),id:layerId(e.id,`layer${out.length+1}`),x:clamp(n(e.x,0),-64,64),y:clamp(n(e.y,0),-64,64),w,h,initial:e.initial!==false,visible:e.visible!==false});
+  out.push({key:layerKeyFor(e.blob),id:layerId(e.id,`layer${out.length+1}`),x:clamp(n(e.x,0),-64,64),y:clamp(n(e.y,0),-64,64),w,h,initial:e.initial!==false,visible:e.visible!==false,material:Math.round(Number(e.material))||0});
  }
  outfitLayers=out;
 }
@@ -131,7 +132,11 @@ function paintLayers(){
   const down=btn('▼','뒤로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i-1,0,l)}),i===0);
   const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
   const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down,del);
-  row.append(vis,th,id,init,btns);return row;
+  // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
+  const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리)';
+  for(const [v,t] of [[0,'재질 없음'],...materials.map(m=>[m.slot,'재질: '+m.name])]){const o=document.createElement('option');o.value=v;o.textContent=t;mat.append(o)}
+  mat.value=String(matInfo(l.material)?l.material:0);mat.onchange=()=>layerEdit(()=>{l.material=Number(mat.value)},false);
+  row.append(vis,th,id,init,mat,btns);return row;
  }));
 }
 function openLayerDialog(){
@@ -222,7 +227,7 @@ function transitionLayers(changes,kind='fade',dur=LAYER_FADE_MS){
  return layerFadeQueue=layerFadeQueue.then(run,run);
 }
 
-// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. 불러온 효과음 파일은 담는다. ──
+// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. 내 소리·재질은 담는다. ──
 // 영역 이름 = 게임의 zone ID, 레이어 ID = 게임의 layer ID. 영문·숫자·_- 가 아닌 영역 이름은 알려 준다(내보내기는 그대로 한다).
 async function scaleBlob(blob,s,type){
  const im=await loadImage(blob);
@@ -239,8 +244,8 @@ async function exportGameScene(){
   const layers=layersForSave();
   const data={format:'motionpad-project',version:layers.length?3:2,editorVersion:'1.0.0',sceneId:layerId(projectName,'scene'),savedAt:new Date().toISOString(),
    zones:snapshot.zones,extra:{...snapshot.extra,track:'dream',layers:[]},audio:null,audioName:'',sfxName:''};
-  // 불러온 효과음 파일(타격음 등)도 담는다. 내장 효과음은 게임판이 sfx/ 폴더에서 받는다.
-  if(sfxType==='file'&&sfxBlob){data.sfx=await toDataURL(sfxBlob);data.sfxName=sfxName}
+  // 내 소리(소리 상자, 타격음 등)도 담는다. 내장 효과음은 게임판이 sfx/ 폴더에서 받는다.
+  data.extra.sounds=await soundsAsData();
   data.image=await toDataURL(await scaleBlob(imgBlob,s,type));
   data.extra.layers=await Promise.all(layers.map(async l=>({...l,key:undefined,blob:await toDataURL(await scaleBlob(l.blob,s,'image/png'))})));
   const name=(safeProjectFilename(projectName).replace(/\.motionpad\.json$/,''))+'.scene.json';

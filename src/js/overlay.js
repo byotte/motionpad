@@ -2,7 +2,7 @@
 const CV={};
 function readCanvasColors(){
  const cs=getComputedStyle(document.documentElement);
- for(const k of ['label','labelInk','point','pointEdge','pointInk','pivot2','branch','select','selectFill','shape','shapeFill','erase','handle'])CV[k]=cs.getPropertyValue('--cv-'+k).trim();
+ for(const k of ['label','labelInk','point','pointEdge','pointInk','pivot2','branch','select','selectFill','shape','shapeFill','erase','handle','mat'])CV[k]=cs.getPropertyValue('--cv-'+k).trim();delete CV.matRGB;
 }
 readCanvasColors();
 function drawOverlay(){
@@ -11,7 +11,7 @@ function drawOverlay(){
  ctx.clearRect(0,0,w,h);
  const px=w/Math.max(1,overlay.getBoundingClientRect().width);// 화면 1픽셀 = 캔버스 몇 픽셀
  if(viewerOpen||(!$('showZones').checked&&mode==='play'))return;
- if($('showZones').checked){
+ if($('showZones').checked&&mode!=='material'){// 재질 도구일 때는 재질 칠만
   ctx.font=`${Math.max(12,w*.018)}px system-ui,sans-serif`;
   ctx.textBaseline='middle';
   for(let i=0;i<zones.length;i++){
@@ -27,7 +27,8 @@ function drawOverlay(){
    ctx.fillStyle=CV.labelInk;ctx.fillText(z.name,tx-tw/2,ty);
   }
  }
-const active=getSelected();if(active&&active.pivotEnabled&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=Math.max(2,w*.0028);const x=active.pivotX*w,y=active.pivotY*h;ctx.beginPath();ctx.arc(x,y,Math.max(7,w*.012),0,6.283);ctx.stroke();ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);ctx.stroke();ctx.restore()}
+ drawMaterialOverlay(ctx,w,h);// 12-10: 재질 칠(재질 도구일 때만)
+const active=mode==='material'?null:getSelected();if(active&&active.pivotEnabled&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=Math.max(2,w*.0028);const x=active.pivotX*w,y=active.pivotY*h;ctx.beginPath();ctx.arc(x,y,Math.max(7,w*.012),0,6.283);ctx.stroke();ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);ctx.stroke();ctx.restore()}
 if(active?.extraPivots?.length&&$('showZones').checked){ctx.save();ctx.fillStyle=CV.pivot2;for(const [px,py] of active.extraPivots){ctx.beginPath();ctx.arc(px*w,py*h,Math.max(5,w*.008),0,Math.PI*2);ctx.fill()}ctx.restore()}
 if(active?.branch?.length&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.branch;ctx.lineWidth=3;ctx.setLineDash([4,7]);ctx.beginPath();active.branch.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.stroke();ctx.restore()}
 if(active&&active.spine?.length&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.beginPath();active.spine.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.stroke();ctx.restore()}

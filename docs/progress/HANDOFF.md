@@ -28,6 +28,8 @@
 - 단계 A 착장 레이어 완료: `game-A.md`. 단계 B 허공 터치 무시 완료: `game-B.md`. 단계 C 전환 완료: `game-C.md`. 단계 D 투명 배경 완료: `game-D.md`. E·F·G 완료: `game-EFG.md`, 게임판 사용법 `game/README.md`, 시험 `node tools/game/bridge_check.js`·`perf_check.js`. 남은 것: 게임 쪽이 실제 플레이어로 바꿔 끼워 확인(tw-game 이슈로 알림), 실기기 확인. 게임 쪽은 이슈 #5에서 6개 답을 확정(MOTIONPAD.md PR #3: 5.1 준비 순서, 5.6 동작 세부 규칙). F 전에 tw-game MOTIONPAD.md·이슈 다시 확인.
 - 작업 가지: `claude/project-thread-x6d2mf`(= `wizardly-fermi` + 단계 A). main도 단계마다 같이 올린다(2026-12-10 사용자 허락, `git push origin HEAD:main`, 빨리 감기만).
 
+- 12-10 추가: 소리 상자·재질 지도 완료(`sound-material.md`). 터치 알림 material·layer 필드는 tw-game 이슈 #7로 제안(게임 쪽 반영 대기).
+
 ## 지금 상태
 - 작업 브랜치 `claude/pensive-curie-9hmzex` = main(사용자가 "main에도 올려라" 허락. 단계마다 `git push origin HEAD:main`).
 - 끝난 것: 검수 오류 묶음 1~4, 작업지시서 A·B·C·D·F·G-1·H, 사용자 결정 1·2·4·5, 그 뒤 사용자 요청 '터치 재작업'(`touch-rework.md`).

@@ -28,6 +28,7 @@
 | 작업지시서 I 얼굴 자동 초안(시험판) | 시험판 `motionpad-face-draft.html`만 main에. 소스는 가지 `face-draft`. 채택 여부 사용자 판단 대기 | `I.md` |
 | 터치 재작업·갸웃/돌기·편집 중 멈춤 | 완료(2026-11-18 사용자 요청) | `touch-rework.md` |
 | (검토만) 웹 게임에 넣기 | **보류(2026-11-30 사용자)**: 코드 없음, 검토 기록만 남김. 재개는 사용자가 따로 요청 | `game-embed-review.md` |
+| 소리 상자 · 재질 지도 | **완료(2026-12-10)**: 내 소리 여러 개, 재질 칠(옷·맨살 소리), 레이어 재질, 게임 터치 알림 material·layer(tw-game #7 제안) | `sound-material.md` |
 | 게임용 플레이어 스펙 | **진행 중(2026-12-10)**: 0장 사용자 답 받음, 단계 A 착장 레이어(`game-A.md`)·B 허공 터치 무시(`game-B.md`)·C 전환(`game-C.md`)·D 투명 배경(`game-D.md`)·E 게임판 빌드·F 브리지·G 시험(`game-EFG.md`, 사용법 `game/README.md`) 완료. 남은 것: 실기기 확인 | `../design/game-player-spec.md` |
 | 초심자 레이아웃 백지화 | 완료: 원래 1·2·3·4 패널로 | `layout-rollback.md` |
 | 자체 점검 손질 | 완료: 영역 쌓기 버그·축 자리·겉 손질 | `self-review.md` |

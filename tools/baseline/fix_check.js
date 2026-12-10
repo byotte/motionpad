@@ -29,7 +29,7 @@ function project(image, zones, extra) {
 async function openProject(page, proj, name) {
   const f = path.join(OUT, name + '.motionpad.json'); fs.writeFileSync(f, JSON.stringify(proj));
   await page.setInputFiles('#backupFile', f); await page.waitForSelector('.workspace:not([hidden])'); await rafs(page, 6);
-  await page.evaluate(() => { for (const d of document.querySelectorAll('aside details')) d.open = true; }); await rafs(page, 2);
+  await page.evaluate(() => { for (const d of document.querySelectorAll('aside details:not(#materialPanel)')) d.open = true; }); await rafs(page, 2);
 }
 async function newPage(browser, vp) {
   const { isMobile, hasTouch, ...size } = vp || { width: 1200, height: 900 };
@@ -152,7 +152,83 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
-  // 게임 장면 내보내기에 불러온 효과음 파일(타격음 등)이 담긴다: data.sfx = data:audio/…, sfxName, extra.sfxType='file'
+  // 12-10 재질·소리 상자: 내 소리 2개, 재질 skin(색으로 채우기)·cloth(칠하기), 손가락 아래 재질·레이어, 레이어 재질, 되돌리기, 저장 왕복, 자르기
+  async mat(browser) {
+    const BASE = path.join(OUT, 'mat-base.png'), CLOTH = path.join(OUT, 'mat-cloth.png'), A = path.join(OUT, 'hit.wav'), B = path.join(OUT, 'rub.wav');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys,wave,struct,math
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((230,200,180,255),(300,200,500,900));b.save(sys.argv[1])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,750));c.save(sys.argv[2])
+for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
+  w=wave.open(f,'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050);w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i/k))) for i in range(2205)));w.close()`, BASE, CLOTH, A, B]);
+    const page = await newPage(browser), log = [], D = 'window.MotionPadDebug.dev';
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', name: 'body', x: .5, y: .55, rx: .3, ry: .4 })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'mat');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(500);
+    await page.click('#layerDialog .dlgX');
+    await page.setInputFiles('#sfxFile', [A, B]); await page.waitForTimeout(200);
+    const snd = await page.evaluate(() => window.MotionPadDebug.dev.sounds());
+    await page.evaluate(() => { const s = document.getElementById('sfxTypeInput'); s.value = 'wood'; s.dispatchEvent(new Event('change')); });
+    await page.evaluate(() => { const d = document.getElementById('materialPanel'); d.closest('#zonesPanel').open = true; d.open = true; }); await page.waitForTimeout(150);
+    const mode1 = await page.evaluate(() => window.MotionPadDebug.dev.mode());
+    await page.click('#matAdd'); await page.click('#matAdd');
+    await page.evaluate(ids => { document.querySelectorAll('#matList .matSfx').forEach((s, i) => { s.value = ids[i]; s.dispatchEvent(new Event('change')); }); }, snd.map(s => s.id));
+    const box = await page.locator('#overlay').boundingBox(), at = (x, y) => [box.x + x * box.width, box.y + y * box.height];
+    // skin: 색으로 채우기(맨살 위쪽)
+    await page.locator('#matList .matSwatch').nth(0).click(); await page.click('label:has(> input[name="matTool"][value="fill"])');
+    await page.mouse.click(...at(.5, .3)); await rafs(page, 2);
+    // cloth: 칠하기(옷 위를 가로로)
+    await page.locator('#matList .matSwatch').nth(1).click(); await page.click('label:has(> input[name="matTool"][value="paint"])');
+    await page.mouse.move(...at(.25, .62)); await page.mouse.down(); for (let k = 1; k <= 10; k++) await page.mouse.move(...at(.25 + .5 * k / 10, .62)); await page.mouse.up(); await rafs(page, 2);
+    const overlayOn = await page.evaluate(([x, y]) => { const o = document.getElementById('overlay'); return o.getContext('2d').getImageData(Math.round(x * o.width), Math.round(y * o.height), 1, 1).data[3]; }, [.25, .62]);
+    await page.screenshot({ path: path.join(OUT, 'mat-panel.png') });
+    await page.evaluate(() => document.getElementById('soundDialog').showModal()); await rafs(page, 2); await page.locator('#soundDialog').screenshot({ path: path.join(OUT, 'mat-sounds.png') }); await page.evaluate(() => document.getElementById('soundDialog').close());
+    const P = (x, y) => page.evaluate(([x, y]) => window.MotionPadDebug.dev.pick(x, y), [x, y]), S = (x, y) => page.evaluate(([x, y]) => window.MotionPadDebug.dev.soundFor('body', x, y), [x, y]);
+    const skin = await P(.5, .3), cloth = await P(.3, .62), bare = await P(.5, .85);
+    const sSkin = await S(.5, .3), sCloth = await S(.3, .62), sBare = await S(.5, .85);
+    log.push(`모드 ${mode1} · 맨살 ${JSON.stringify(skin)} ${sSkin} · 옷 ${JSON.stringify(cloth)} ${sCloth} · 칠 안 함 ${JSON.stringify(bare)} ${sBare} · 칠 보임 ${overlayOn}`);
+    // 레이어 재질 = skin → 옷 위도 skin, 되돌리면 cloth
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat'); s.value = '1'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
+    await page.click('#layerDialog .dlgX');
+    const lay = await P(.3, .62);
+    await page.evaluate(() => document.getElementById('undoBtn').click()); await page.waitForTimeout(300);
+    const undone = await P(.3, .62);
+    log.push(`레이어 재질 ${JSON.stringify(lay)} · 되돌림 ${JSON.stringify(undone)}`);
+    // 저장 왕복
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('backupBtn').click())]);
+    const saved = path.join(OUT, 'mat-saved.motionpad.json'); await dl.saveAs(saved);
+    const sd = JSON.parse(fs.readFileSync(saved, 'utf8'));
+    const fileOk = sd.extra.sounds.length === 2 && sd.extra.sounds.every(s => /^data:audio\//.test(s.blob)) && sd.extra.materials.list.length === 2 && sd.extra.materials.runs.length > 2;
+    await openProject(page, project(dataURL(BASE), [], {}), 'mat-old');
+    const cleared = await page.evaluate(() => ({ m: window.MotionPadDebug.dev.materials().list.length, s: window.MotionPadDebug.dev.sounds().length }));
+    await page.setInputFiles('#backupFile', saved); await page.waitForFunction(() => window.MotionPadDebug.dev.materials().list.length === 2); await page.waitForTimeout(400);
+    const re = await P(.5, .3), reS = await S(.3, .62);
+    // 자르기: 위 60%만 → 맨살(.5,.3)은 (.5,.5)로
+    await page.evaluate(() => window.MotionPadDebug.dev.crop(0, 0, 1, .6)); await page.waitForTimeout(800);
+    const cr = await P(.5, .3 / .6);
+    log.push(`파일 ${fileOk} · 옛 파일 비움 ${JSON.stringify(cleared)} · 다시 열기 ${JSON.stringify(re)} ${reS} · 자른 뒤 ${JSON.stringify(cr)}`);
+    // 터치 파일: 레이어는 그림에 합쳐지므로 레이어 재질(cloth)이 칠에 구워져 들어간다. 내 소리 2개도.
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat'); s.value = '2'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
+    await page.click('#layerDialog .dlgX');
+    await page.evaluate(() => document.getElementById('touchDialog').showModal());
+    const [tdl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.evaluate(() => document.getElementById('touchExportBtn').click())]);
+    const tf = path.join(OUT, 'mat-touch.html'); await tdl.saveAs(tf);
+    const tp = await newPage(browser); await tp.goto('file://' + tf); await tp.waitForFunction(() => window.MotionPadDebug?.dev.materials().list.length === 2, null, { timeout: 30000 }); await tp.waitForTimeout(300);
+    const tPick = await tp.evaluate(() => [window.MotionPadDebug.dev.pick(.3, .55 / .6), window.MotionPadDebug.dev.pick(.5, .5), window.MotionPadDebug.dev.sounds().length]);
+    log.push(`터치 파일 ${JSON.stringify(tPick)}`);
+    const touchOk = tPick[0].material === 'cloth' && !tPick[0].layer && tPick[1].material === 'skin' && tPick[2] === 2 && !tp.errors.length;
+    await tp.context().close();
+    const ok = snd.length === 2 && mode1 === 'material' && skin.material === 'skin' && !skin.layer && cloth.material === 'cloth' && cloth.layer && !bare.material &&
+      sSkin === snd[0].id && sCloth === snd[1].id && sBare === 'wood' && overlayOn > 0 && lay.material === 'skin' && undone.material === 'cloth' &&
+      fileOk && cleared.m === 0 && cleared.s === 0 && re.material === 'skin' && reS === snd[1].id && cr.material === 'skin' && touchOk && !page.errors.length;
+    report('mat', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
+  // 게임 장면 내보내기에 불러온 효과음 파일(타격음 등)이 담긴다: 옛 sfx 한 칸 → extra.sounds[0], extra.sfxType = 그 id
   async scenesfx(browser) {
     const HIT = path.join(OUT, 'hit.wav');
     cp.execFileSync('python3', ['-I', '-c', `
@@ -164,8 +240,10 @@ w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i/6))) for i in range(
     await openProject(page, proj, 'scenesfx');
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('menuGameScene').click())]);
     const d = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-    const ok = typeof d.sfx === 'string' && d.sfx.startsWith('data:audio/') && d.sfxName === 'hit.wav' && d.extra.sfxType === 'file' && !d.audio;
-    report('scenesfx', ok && !page.errors.length, `효과음 ${String(d.sfx).slice(0, 24)}… · 이름 ${d.sfxName} · 종류 ${d.extra.sfxType}` + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    // 12-10: 예전 '불러온 효과음'(sfx·file)은 소리 상자(extra.sounds)로 옮겨져 담긴다
+    const s0 = (d.extra.sounds || [])[0] || {};
+    const ok = String(s0.blob).startsWith('data:audio/') && s0.name === 'hit.wav' && d.extra.sfxType === s0.id && !d.audio;
+    report('scenesfx', ok && !page.errors.length, `내 소리 ${String(s0.blob).slice(0, 24)}… · 이름 ${s0.name} · 전체 효과음 ${d.extra.sfxType}` + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
     await page.context().close();
   },
 

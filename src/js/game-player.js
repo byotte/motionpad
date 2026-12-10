@@ -56,16 +56,17 @@ async function gameLoadScene(m,origin){
  try{
   if(data?.format!=='motionpad-project'||![1,2,3].includes(data.version)||!Array.isArray(data.zones))throw Error('MotionPad 장면(프로젝트 파일) 형식이 아닙니다');
   if(data.zones.length>LIMIT)throw Error(`영역은 최대 ${LIMIT}개입니다`);
-  let image,layers,sfx=null;
+  let image,layers,sounds,sfx=null;
   try{
    image=await gameFetchBlob(data.image,base);
    if(typeof data.sfx==='string')sfx=await gameFetchAudio(data.sfx,base);
    layers=await Promise.all((data.extra?.layers||[]).map(async l=>({...l,blob:await gameFetchBlob(l.blob,base)})));
+   sounds=await Promise.all((Array.isArray(data.extra?.sounds)?data.extra.sounds:[]).map(async s=>({...s,blob:typeof s?.blob==='string'?await gameFetchAudio(s.blob,base):null})));
   }catch(e){gameError('load',e.message||e,m.seq,origin);return}
   if(endLayerFade)endLayerFade();
   gameZoneOff.clear();gameIdle=null;gameFaceTemp=null;for(const f of gameFx)for(const k of Object.keys(f))delete f[k];
   hitSpots=[];hitCracks=[];
-  const extra={...(data.extra||{}),layers:layers.map(l=>({...l,visible:l.initial!==false}))};// 게임 시작 상태 = 처음 표시
+  const extra={...(data.extra||{}),sounds,layers:layers.map(l=>({...l,visible:l.initial!==false}))};// 게임 시작 상태 = 처음 표시
   await restoreProjectObject({image,zones:data.zones,audio:null,audioName:'',sfx,sfxName:sfx?String(data.sfxName||''):'',extra});
   if(!gl)throw Object.assign(Error('WebGL을 쓸 수 없습니다'),{code:'webgl'});
   gameSceneId=m.sceneId??data.sceneId??null;
@@ -162,7 +163,8 @@ const gameTouchLog=new Map();// zone 이름 → 최근 3초 터치 시각
 function gameTouch(z,kind,power,duration){
  if(!gamePlayer||!gameReady||!z)return;
  const now=performance.now()/1000,list=(gameTouchLog.get(z.name)||[]).filter(t=>now-t<3);list.push(now);gameTouchLog.set(z.name,list);
- gamePost({type:'mp:touch',zone:z.name,kind,power:Math.round(clamp(power,0,1)*1000)/1000,duration:Math.round(Math.max(0,duration)*1000)/1000,count:list.length});
+ gamePost({type:'mp:touch',zone:z.name,kind,power:Math.round(clamp(power,0,1)*1000)/1000,duration:Math.round(Math.max(0,duration)*1000)/1000,count:list.length,
+  ...(touchPick?.mat?{material:touchPick.mat.name}:{}),...(touchPick?.layer?{layer:touchPick.layer.id}:{})});// 12-10 제안(tw-game #7): 손가락 아래 재질·레이어
  if(list.length>5)gamePost({type:'mp:combo',zone:z.name,count:list.length});// 3초 안 5번 초과
 }
 

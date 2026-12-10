@@ -39,6 +39,12 @@
 <button class="btn" id="clearBranchBtn" type="button" hidden>가지 선 삭제</button>
 </details>
 </div>
+<details id="materialPanel"><summary>재질 · 터치 소리 <span class="count" id="materialCount"></span><i class="helpMark" hidden data-help-short="옷·맨살처럼 만지는 곳마다 다른 소리." data-help="그림 위에 재질(옷·맨살·머리카락 등)을 칠해 두면, 만진 자리의 재질 소리가 납니다. 움직임 영역과는 따로입니다. 칠은 이 칸을 펼쳤을 때만 보입니다. 칠하지 않은 곳은 영역 효과음, 그다음 전체 효과음을 따릅니다. 착장 레이어에는 재질을 통째로 줄 수 있습니다(파일 ▸ 착장 레이어)."></i></summary>
+<ul class="layerList" id="matList" aria-label="재질 목록"></ul><p class="micro" id="matEmpty">아직 재질이 없습니다. 이름(영문)은 게임에 알려 주는 ID입니다.</p>
+<div class="matActions"><button class="btn" id="matAdd" type="button">재질 추가</button><button class="btn" id="matClear" type="button">칠 모두 지우기</button></div>
+<div class="selOp" id="matToolRow" role="radiogroup" aria-label="재질 도구"><label><input type="radio" name="matTool" value="paint" checked>칠하기</label><label><input type="radio" name="matTool" value="fill">색으로 채우기</label><label><input type="radio" name="matTool" value="erase">지우기</label></div>
+<div class="field" id="matTolRow" hidden><div class="fieldhead"><label for="matTolerance">채우기 범위</label><output id="matTolValue">30</output></div><input id="matTolerance" type="range" min="2" max="128" value="30" step="1"></div>
+</details>
 </details>
 
 <section class="faceBox" id="facePanel" aria-labelledby="faceTitle">

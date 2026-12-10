@@ -116,15 +116,12 @@ $('sfxVolume').addEventListener('input',e=>{$('viewerSfxVolume').value=e.target.
 function playSfx(power=1,z=null){
   if(effectMuted||sfxType==='off'||gamePlayer&&!gameSfx)return;
   const vol=Number($('sfxVolume').value)/100;if(!vol)return;
-  const kind=z?.sfx&&Object.hasOwn(builtinSfx64,z.sfx)?z.sfx:sfxType;// F-1: 영역에 고른 효과음이 있으면 그것
-  try{ensureAudio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
-    if(kind==='file'){playFileSfx(power);return}
-    playBuiltinSfx(kind,power);
-  }catch(e){console.warn('효과음 오류',e)}
+  playSoundId(soundFor(z),power);// 12-10: 손가락 아래 재질 → 영역 효과음(F-1) → 전체 설정 (materials.js)
 }
-function extraState(){return {blink:{eyes:blinkEyesForSave(),speed:blinkSpeed,interval:blinkInterval},faces:facesForSave(),base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},projectName:projectName||'내 프로젝트',maskColor:$('maskColorInput').value,maskOpacity:Number($('maskOpacityInput').value),track:$('trackSelect').value,musicVolume:Number($('musicVolume').value),sfxVolume:Number($('sfxVolume').value),sfxType,playerVisible,ambient:{...ambient},qualityMode,layers:layersForSave()}}
+function extraState(){return {blink:{eyes:blinkEyesForSave(),speed:blinkSpeed,interval:blinkInterval},faces:facesForSave(),base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},projectName:projectName||'내 프로젝트',maskColor:$('maskColorInput').value,maskOpacity:Number($('maskOpacityInput').value),track:$('trackSelect').value,musicVolume:Number($('musicVolume').value),sfxVolume:Number($('sfxVolume').value),sfxType,playerVisible,ambient:{...ambient},qualityMode,layers:layersForSave(),sounds:soundsForSave(),materials:materialsState()}}
 function restoreExtra(d){
  restoreBlink(d?.blink);restoreFaces(d?.faces);restoreLayers(d?.layers);
+ if(d&&Object.hasOwn(d,'sounds'))restoreSounds(d.sounds);if(d&&Object.hasOwn(d,'materials'))restoreMaterials(d.materials);
  baseClipEnabled=!!d?.base?.clip;baseBackgroundExclude=d?.base?.exclude!==false;baseEdge=clamp(Number(d?.base?.edge??1),0,8);lastBaseSignature='';markMask();refreshBaseUI();
   projectName=d?.projectName||'내 프로젝트';
   $('maskColorInput').value=/^#[0-9a-f]{6}$/i.test(d?.maskColor)?d.maskColor:'#45d8a9';
@@ -136,7 +133,7 @@ function restoreExtra(d){
   $('sfxVolume').value=d?.sfxVolume??25;
   $('viewerSfxVolume').value=$('sfxVolume').value;
   $('sfxVolumeValue').textContent=$('sfxVolume').value+'%';
-  sfxType=d?.sfxType==='off'||Object.hasOwn(builtinSfx64,d?.sfxType??'')||(d?.sfxType==='file'&&sfxBlob)?d.sfxType:SFX_DEFAULT;$('sfxTypeInput').value=$('viewerEffects').value=sfxType;
+  {const legacy=adoptLegacySfx();let t=d?.sfxType;if(t==='file')t=legacy;sfxType=t&&isSoundId(t)?t:SFX_DEFAULT}paintSoundSelects();// 예전 '불러온 효과음'(file)은 소리 상자로 옮긴 id
   playerVisible=d?.playerVisible!==false;$('playerVisibleInput').checked=playerVisible;
   for(const k of ['enabled','breath','sway'])ambient[k]=d?.ambient?.[k]??AMBIENT_DEFAULT[k];ambient.light=0;
   ambient.face=faceRefOk(d?.ambient?.face)?d.ambient.face:'';ambient.faceAmt=clamp(Number(d?.ambient?.faceAmt??50)||0,0,100);ambient.idleFace=faceRefOk(d?.ambient?.idleFace)?d.ambient.idleFace:'';ambient.idleEvery=['rare','mid','often'].includes(d?.ambient?.idleEvery)?d.ambient.idleEvery:'mid';paintFaceOptions();
@@ -149,7 +146,7 @@ function restoreExtra(d){
 // E6(사용자 결정): 새 그림을 열면 움직임·몸체·눈·얼굴 설정은 기본값으로, 소리·선택 색·화질·플레이 화면 표시는 그대로.
 function resetSettingsForNewImage(){
  const keep=extraState();
- restoreExtra({maskColor:keep.maskColor,maskOpacity:keep.maskOpacity,track:keep.track,musicVolume:keep.musicVolume,sfxVolume:keep.sfxVolume,sfxType:keep.sfxType,playerVisible:keep.playerVisible,qualityMode:keep.qualityMode});
+ restoreExtra({maskColor:keep.maskColor,maskOpacity:keep.maskOpacity,track:keep.track,musicVolume:keep.musicVolume,sfxVolume:keep.sfxVolume,sfxType:keep.sfxType,materials:null,playerVisible:keep.playerVisible,qualityMode:keep.qualityMode});
 }
 // Make all 'change' events, including effect sliders, part of the undo history.
 $('showZones').addEventListener('change',()=>scheduleSave());
@@ -187,12 +184,13 @@ function setMode(m){
   for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));
   if(ready&&!viewerOpen)requestAnimationFrame(fit);
   for(const b of document.querySelectorAll('.mode'))b.classList.toggle('active',b.dataset.mode===m);
-  $('brushbar').hidden=!['brush','erase','lasso','wand','ellipse'].includes(m);
+  $('brushbar').hidden=!['brush','erase','lasso','wand','ellipse','material'].includes(m);
   $('selOp').hidden=!['lasso','wand','ellipse'].includes(m);
   $('shapeKind').hidden=m!=='ellipse';
   $('wandbar').hidden=m!=='wand';$('lassobar').hidden=m!=='lasso';
-  $('brushLabel').textContent=m==='erase'?'지우개 굵기':'붓 굵기';
-  $('brushLabel').hidden=$('brushInput').hidden=$('brushValue').hidden=!['brush','erase'].includes(m);
+  $('brushLabel').textContent=m==='erase'?'지우개 굵기':m==='material'?'재질 붓 굵기':'붓 굵기';
+  $('brushLabel').hidden=$('brushInput').hidden=$('brushValue').hidden=!['brush','erase','material'].includes(m);
+  if(m!=='material'&&$('materialPanel').open)$('materialPanel').open=false;// 다른 도구를 고르면 재질 칸을 접는다
   $('showZones').checked=m!=='play';
   paintTouchTest();refreshHistory();
   if(m==='play')setStatus('그림을 터치하면 설정한 반응을 확인할 수 있습니다.');
@@ -265,7 +263,7 @@ document.addEventListener('visibilitychange',()=>{
 
 applyPlayerVisibility();
 window.MotionPadDebug=Object.freeze({
-  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>sfxType==='file'&&sfxBlob?sfxBlob.size:0,layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
+  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
   maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,branchTip:z.branchTip,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
 });
 // 3-M 방향 다이얼: 바람·흐름 방향을 끌어서 돌린다. 값은 숨은 input(각도, 오른쪽 0° · 아래 90°)에 담겨 기존 연결을 그대로 쓴다.

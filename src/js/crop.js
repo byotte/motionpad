@@ -94,6 +94,7 @@ function cropExtra(extra,c,rUnit){
   if(f.mouth)f.mouth={l:pt(f.mouth.l),r:pt(f.mouth.r),c:pt(f.mouth.c)};
   f.brows=(f.brows||[]).map(l=>l.map(pt));f.ears=(f.ears||[]).map(l=>l.map(pt));
  }
+ if(e.materials)e.materials=cropMaterials(e.materials,c);// 12-10 재질 칠도 같은 틀로
  for(const l of e.layers||[]){l.x=(l.x-c.x)/c.w;l.y=(l.y-c.y)/c.h;l.w/=c.w;l.h/=c.h}
  return e;
 }

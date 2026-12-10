@@ -39,10 +39,11 @@ async function saveProject(requestedName=projectName,pickLocation=false){
       extra:{...extraState(),projectName:requestedName},
       zones:zones.map(clean)
     });
-    const data=JSON.parse(snapshot),layerSave=layersForSave();
+    const data=JSON.parse(snapshot),layerSave=layersForSave(),soundSave=soundsForSave();
     data.image=await toDataURL(image);
     data.audio=audio?await toDataURL(audio):null;
     if(sfx)data.sfx=await toDataURL(sfx);
+    data.extra.sounds=await soundsAsData(soundSave);// 12-10 소리 상자
     // 착장 레이어가 있으면 판 3(옛 편집기는 열지 않는다 = 레이어를 모르고 덮어쓰지 않게)
     if(layerSave.length){data.version=3;data.extra.layers=await Promise.all(layerSave.map(async l=>({...l,blob:await toDataURL(l.blob)})))}
     const file=new Blob([JSON.stringify(data)],{type:'application/json'});

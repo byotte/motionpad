@@ -143,13 +143,14 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
   const p=pointerPos(e);pointers.set(e.pointerId,p);paintLoupe(p);
   if(viewerOpen||mode==='play'||touchPreview){
     if(pointers.size>1){if(!viewerOpen){if(gesture?.type==='play')stopPlay(zones.find(v=>v.id===gesture.id));beginPinch(true)}return}
-    let z=solidAt(p.x,p.y)?hit(p.x,p.y):null;if(z&&gameZoneOff.has(z.name))z=null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
+    let z=solidAt(p.x,p.y)?hit(p.x,p.y):null;if(z&&gameZoneOff.has(z.name))z=null;touchPick=z?pickAt(p.x,p.y):null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
     if(z){z.dragging=false;z.desiredX=z.desiredY=z.desiredScale=0;z.hitX=p.x;z.hitY=p.y;z.grabX=p.x;z.grabY=p.y}return;
   }
   if(mode==='pan'||spacePanHeld){
     if(pointers.size!==1)return;gesture={type:'pan',clientX:e.clientX,clientY:e.clientY,panX,panY};return;
   }
   if(pointers.size>1){beginPinch();return}
+  if(mode==='material'){gesture=matPointerDown(p);return}
   if(mode==='wand'){magicSelect(p.x,p.y);return}
   if(mode==='faceMouth'){faceMouthTap(p);return}
   if(mode==='faceBrow'||mode==='faceEar'){gesture={type:mode,points:[[p.x,p.y]],last:p};return}
@@ -187,6 +188,7 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
 overlay.addEventListener('pointermove',e=>{
   if(!ready||!pointers.has(e.pointerId))return;e.preventDefault();const p=pointerPos(e);paintLoupe(p);
   pointers.set(e.pointerId,p);const g=gesture;if(!g)return;
+  if(g.type==='matPaint'){matPointerMove(g,p);return}
   if(g.type==='pinch-nav'){if(pointers.size<2)return;const arr=[...pointers.values()],next=clamp(g.zoom*clientDist(arr)/g.dist,1,4);zoomLevel=next;panX=g.panX+(arr[0].cx+arr[1].cx)/2-g.ccx;panY=g.panY+(arr[0].cy+arr[1].cy)/2-g.ccy;applyZoom();return}
   if(g.type==='pinch'){
     if(pointers.size<2)return;const arr=[...pointers.values()],z=zones.find(v=>v.id===g.id);
@@ -244,6 +246,7 @@ function finishPointer(e,cancelled=false){
   if(g.type==='move'){if(pointers.size===0){gesture=null;updateUI();scheduleSave()}return}
   if(g.type==='handle'){if(pointers.size===0){gesture=null;updateUI();scheduleSave()}return}
   if(g.type==='pan'){if(!pointers.size)gesture=null;return}
+  if(g.type==='matPaint'){if(!pointers.size){gesture=null;scheduleSave()}return}
   if(cancelled){if(g.type==='play'){const z=zones.find(v=>v.id===g.id);if(z)z.stroking=false;stopPlay(z)}if(!pointers.size)gesture=null;setStatus('터치가 중단되어 그리기를 취소했습니다.');return}
   if(g.type==='play'){
     if(pointers.size===0){
@@ -264,7 +267,7 @@ function finishPointer(e,cancelled=false){
           const d=z.pressDepth||0,[nx,ny]=pressDirection(z,g.start);stopPlay(z);
           z.physVX=clamp((z.physVX||0)-nx*d*(z.spring||14)*1.1,-.28,.28);z.physVY=clamp((z.physVY||0)-ny*d*(z.spring||14)*1.1,-.28,.28);z.pressDepth=0;
           playSfx(.5+Math.min(.7,d*40),z);haptic(.5);gameTouch(z,'hold',Math.min(1,d*80),age)}
-      }gesture=null;
+      }gesture=null;touchPick=null;
     }return;
   }
   if(pointers.size>0)return;

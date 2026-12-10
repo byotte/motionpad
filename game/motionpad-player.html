@@ -52,7 +52,7 @@
   /* 그림 위에 캔버스로 그리는 색(R3). JS는 테마가 바뀔 때만 읽는다(overlay.js readCanvasColors) */
   --cv-label:var(--glass); --cv-labelInk:var(--ink);
   --cv-point:#ffcf70; --cv-pointEdge:#1d1d24; --cv-pointInk:#fff; --cv-pivot2:#f7ab52; --cv-branch:#e3a3ff;
-  --cv-select:#83ffd3; --cv-selectFill:#83ffd344; --cv-shape:#7ef1c1; --cv-shapeFill:#7ef1c12a; --cv-erase:#ff8888; --cv-handle:#fff;
+  --cv-mat:#ff7a7a,#5fb8ff,#ffd166,#7ed67a,#c49bff,#ff9ed2,#6fe8d8,#ffa45c; --cv-select:#83ffd3; --cv-selectFill:#83ffd344; --cv-shape:#7ef1c1; --cv-shapeFill:#7ef1c12a; --cv-erase:#ff8888; --cv-handle:#fff;
 }
 :root[data-theme="light"],.themeSample[data-theme="light"]{
   --bg:#e9eaee; --card:#f7f7f9; --panel:#f7f7f9; --button:#e4e5ea; --field:#e9eaef;
@@ -640,6 +640,16 @@ button[data-help]:hover::before{color:var(--ink)}
 .layerOpts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp2)}
 .saveDialog .layerOpts>label{display:inline;margin:0}
 .layerOpts .mini{margin:0}
+/* 12-10 재질 · 터치 소리, 내 소리 목록 */
+.matRow{flex-wrap:nowrap;gap:var(--sp1)}
+.matRow .layerBtns{margin-left:0}
+.matRow[aria-selected="true"]{outline:2px solid var(--accent);outline-offset:-2px}
+.matSwatch{flex:none;width:var(--ctl-h);height:var(--ctl-h);padding:0;border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer}
+.matRow .layerId{flex:1 1 60px;width:auto;min-width:0}
+.matRow .matSfx{flex:1 1 90px;min-width:0;width:auto}
+.matActions{display:flex;flex-wrap:wrap;gap:var(--sp1);margin:var(--sp1) 0}
+#matToolRow{margin:var(--sp1) 0}
+.layerRow .layerMat{flex:0 1 120px;min-width:0;width:auto}
 /* ── 9. 감상 화면 ───────────────────────────────────────── */
 .viewer{position:fixed;inset:0;z-index:50;display:flex;align-items:stretch;justify-content:center;background:var(--viewerBg)}
 .viewerStage{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden}
@@ -864,6 +874,12 @@ button[data-help]:hover::before{color:var(--ink)}
 <button class="btn" id="clearBranchBtn" type="button" hidden>가지 선 삭제</button>
 </details>
 </div>
+<details id="materialPanel"><summary>재질 · 터치 소리 <span class="count" id="materialCount"></span><i class="helpMark" hidden data-help-short="옷·맨살처럼 만지는 곳마다 다른 소리." data-help="그림 위에 재질(옷·맨살·머리카락 등)을 칠해 두면, 만진 자리의 재질 소리가 납니다. 움직임 영역과는 따로입니다. 칠은 이 칸을 펼쳤을 때만 보입니다. 칠하지 않은 곳은 영역 효과음, 그다음 전체 효과음을 따릅니다. 착장 레이어에는 재질을 통째로 줄 수 있습니다(파일 ▸ 착장 레이어)."></i></summary>
+<ul class="layerList" id="matList" aria-label="재질 목록"></ul><p class="micro" id="matEmpty">아직 재질이 없습니다. 이름(영문)은 게임에 알려 주는 ID입니다.</p>
+<div class="matActions"><button class="btn" id="matAdd" type="button">재질 추가</button><button class="btn" id="matClear" type="button">칠 모두 지우기</button></div>
+<div class="selOp" id="matToolRow" role="radiogroup" aria-label="재질 도구"><label><input type="radio" name="matTool" value="paint" checked>칠하기</label><label><input type="radio" name="matTool" value="fill">색으로 채우기</label><label><input type="radio" name="matTool" value="erase">지우기</label></div>
+<div class="field" id="matTolRow" hidden><div class="fieldhead"><label for="matTolerance">채우기 범위</label><output id="matTolValue">30</output></div><input id="matTolerance" type="range" min="2" max="128" value="30" step="1"></div>
+</details>
 </details>
 
 <section class="faceBox" id="facePanel" aria-labelledby="faceTitle">
@@ -960,11 +976,12 @@ button[data-help]:hover::before{color:var(--ink)}
 
 </div>
 <dialog id="filesDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>임시 보관된 프로젝트</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><div class="field"><label for="projectSelect">보관된 프로젝트</label><select id="projectSelect"><option value="">저장된 프로젝트 없음</option></select></div><div class="settingActions"><button id="loadNamedBtn" class="btn">선택한 프로젝트 열기</button><button id="deleteNamedBtn" class="btn warn">삭제</button></div><button id="saveNamedBtn" class="btn" hidden>이전 방식으로 기기에 저장</button><p class="mini">예전 버전에서 ‘기기에 저장’으로 이 브라우저 안에 넣어 둔 프로젝트입니다. 브라우저 기록을 지우면 함께 사라지는 임시 보관이므로, 연 뒤에는 ‘파일 ▸ 프로젝트 저장’으로 파일로 남겨 주세요.</p></div></dialog><dialog id="touchDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>터치 파일로 내보내기</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><p class="mini">받은 사람이 열어서 그림을 직접 눌러 볼 수 있는 html 파일 하나로 저장합니다. 편집 기능 없이 플레이 화면만 들어갑니다.</p><div class="fxRow"><label class="toggle"><input type="checkbox" id="touchMusic" checked><span id="touchMusicLabel">배경음악 포함</span></label></div><p class="videoEstimate" id="touchEstimate">예상 용량을 계산하고 있습니다…</p><p class="mini">PC는 파일을 더블클릭하면 열립니다. 폰은 크롬·사파리 같은 브라우저로 열어야 합니다.</p></div><footer class="dlgFoot"><button class="btn primary" id="touchExportBtn">터치 파일 저장</button></footer></dialog><dialog id="videoDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>영상으로 내보내기</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><div class="field videoRow"><span class="videoLabel">형식</span><div class="selOp" role="radiogroup" aria-label="형식"><label><input type="radio" name="videoFormat" value="video" checked><span>영상</span></label><label><input type="radio" name="videoFormat" value="gif"><span>움짤 (GIF)</span></label></div></div><div class="field videoRow"><span class="videoLabel">비율</span><div class="selOp" role="radiogroup" aria-label="비율"><label><input type="radio" name="videoRatio" value="image" checked><span>원본 비율</span></label><label><input type="radio" name="videoRatio" value="9:16"><span>9:16</span></label><label><input type="radio" name="videoRatio" value="3:4"><span>3:4</span></label><label><input type="radio" name="videoRatio" value="1:1"><span>1:1</span></label></div></div><div class="field"><div class="fieldhead"><label for="videoQuality">화질</label><output id="videoQualityValue">70</output></div><input id="videoQuality" type="range" min="0" max="100" step="5" value="70"><div class="qualityScale" aria-hidden="true"><span>낮음</span><span>보통</span><span>높음</span><span>최고</span></div></div><p class="videoEstimate" id="videoEstimate"></p><details id="videoMore"><summary>세부 설정 · 크기 · 길이 · FPS</summary><div class="field videoRow"><span class="videoLabel">크기<i class="helpMark" hidden data-help-short="숫자는 짧은 변의 픽셀 수(1080 = 1080p)." data-help="크기의 숫자는 짧은 변의 픽셀 수입니다(1080 = 1080p). 원본은 처음 연 그림의 크기 그대로입니다."></i></span><div class="selOp" role="radiogroup" aria-label="크기"><label><input type="radio" name="videoSize" value="orig" checked><span>원본</span></label><label><input type="radio" name="videoSize" value="1080"><span>1080</span></label><label><input type="radio" name="videoSize" value="720"><span>720</span></label><label><input type="radio" name="videoSize" value="480"><span>480</span></label><label><input type="radio" name="videoSize" value="custom"><span>직접 입력</span></label></div></div><div class="field videoRow" id="videoCustomRow" hidden><span class="videoLabel">가로 × 세로</span><div class="videoCustom"><input id="videoW" type="number" inputmode="numeric" min="16" max="3840" step="2" aria-label="가로 픽셀"><span aria-hidden="true">×</span><input id="videoH" type="number" inputmode="numeric" min="16" max="3840" step="2" aria-label="세로 픽셀"><span class="micro">px</span><label class="toggle"><input id="videoKeepRatio" type="checkbox" checked>비율 유지</label></div></div><div class="field videoRow" id="videoFitRow"><span class="videoLabel">비율이 다를 때</span><div class="selOp" role="radiogroup" aria-label="비율이 다를 때"><label><input type="radio" name="videoFit" value="fill" checked><span>꽉 채우기(잘림)</span></label><label><input type="radio" name="videoFit" value="fit"><span>여백 넣기</span></label></div></div><div class="field videoRow"><label class="videoLabel" for="videoDuration">길이</label><select id="videoDuration"><option value="3">3초</option><option value="5" selected>5초</option><option value="8">8초</option><option value="10">10초</option><option value="15">15초</option></select></div><div class="field videoRow"><label class="videoLabel" for="videoFPS">부드러움</label><select id="videoFPS"><option value="15">15 FPS</option><option value="24">24 FPS</option><option value="30" selected>30 FPS</option><option value="60">60 FPS</option></select></div></details><div class="exportWays"><div class="exportWay"><b>연속 움직임 녹화</b><p id="videoProgress" class="mini">소리 없이 ‘연속 움직임’만 담습니다.</p><div class="fxRow"><label class="toggle"><input type="checkbox" id="videoMusic">배경음악 포함</label></div><div class="wayActions"><button class="btn" id="cancelVideoBtn" hidden>녹화 취소</button><button class="btn primary" id="exportVideoBtn">영상 저장</button></div></div><div class="exportWay"><b>터치 움직임 녹화</b><p class="mini">플레이 화면으로 넘어가 위에서 고른 길이만큼 녹화하고 저절로 저장합니다. 그때 들리는 배경음악·효과음도 함께 담깁니다(움짤 제외). 더 길게 찍으려면 플레이 화면의 ● 버튼을 직접 누르세요.</p><div class="fxRow"><label class="toggle"><input type="checkbox" id="videoFx" checked>터치한 자리 표시</label><select id="videoFxKind" aria-label="터치 표시 모양"><option value="ring" selected>물결 고리</option><option value="dot">작은 점</option><option value="sparkle">반짝임</option></select></div><div class="wayActions"><button class="btn" id="liveRecBtn" type="button">플레이 화면에서 녹화</button></div></div></div></div></dialog><dialog id="soundDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>소리</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><div id="soundPanel"><section class="optGroup"><div class="field"><label for="trackSelect">배경음악</label><div class="pickRow"><select id="trackSelect"><option value="dream">몽환적인</option><option value="file">불러온 음악</option></select><button class="btn iconBtn previewBtn" id="musicPreview" type="button" title="배경음악 들어 보기" aria-label="배경음악 들어 보기"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="btn fileBtn" id="musicFileBtn" type="button" title="음악 파일 불러오기" aria-label="음악 파일 불러오기"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>파일 불러오기</span></button></div></div><div class="field"><div class="fieldhead"><label for="musicVolume">음악 볼륨</label><output id="musicVolumeValue">40%</output></div><input id="musicVolume" type="range" min="0" max="100" value="40"></div></section>
-<section class="optGroup"><div class="field"><label for="sfxTypeInput">터치 효과음</label><div class="pickRow"><select id="sfxTypeInput"><option value="off">끄기</option><option value="file">불러온 효과음</option></select><button class="btn iconBtn previewBtn" id="sfxPreview" type="button" title="효과음 들어 보기" aria-label="효과음 들어 보기"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="btn fileBtn" id="sfxFileBtn" type="button" title="효과음 파일 불러오기" aria-label="효과음 파일 불러오기"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>파일 불러오기</span></button></div></div>
-<div class="field"><div class="fieldhead"><label for="sfxVolume">터치 효과음 볼륨</label><output id="sfxVolumeValue">25%</output></div><input id="sfxVolume" type="range" min="0" max="100" value="25"></div><label class="toggle" id="vibrateRow"><input type="checkbox" id="vibrateInput" checked>칠 때 폰 진동</label></section><div class="helpRow"><label class="toggle"><input id="playerVisibleInput" type="checkbox" checked>감상 화면에 음악 플레이어 표시</label><i class="helpMark" hidden data-help-short="감상 중 한 번 터치하면 아이콘으로 작아집니다."></i></div></div></div></dialog><dialog id="layoutSettings" class="saveDialog layoutDialog"><header class="dlgHead"><h2>설정</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><fieldset class="themeOptions"><legend>색상 테마</legend><label>다크<span class="themeSample" data-theme="violet"><i></i></span><input type="radio" name="appTheme" value="violet"></label><label>라이트<span class="themeSample" data-theme="light"><i></i></span><input type="radio" name="appTheme" value="light"></label><label>모노<span class="themeSample" data-theme="mono"><i></i></span><input type="radio" name="appTheme" value="mono"></label></fieldset><fieldset class="qualityOptions"><legend>화면 표시 품질</legend><label><input type="radio" name="displayQuality" value="auto">자동</label><label><input type="radio" name="displayQuality" value="high">선명하게</label><label><input type="radio" name="displayQuality" value="balanced">가볍게</label><p>편집과 플레이 중 화면의 선명도와 기기 부담을 조절합니다.</p></fieldset><fieldset class="qualityOptions editAids"><legend>편집 도움</legend><label><input id="loupeInput" type="checkbox">돋보기</label><label class="offsetSwitch" title="손가락에 가려지지 않게 짚은 곳보다 조금 위에 그립니다"><input id="offsetInput" type="checkbox" aria-label="손가락 위에 그리기">손가락 보정</label><p>돋보기: 그리는 자리를 크게 보여 줍니다. 손가락 보정(터치 화면): 손가락에 가려지지 않게 짚은 곳보다 조금 위에 그립니다.</p></fieldset><button class="btn" id="fpsToggle" title="성능 측정">FPS</button><span class="engineBadge" id="engineBadge" aria-label="렌더러와 프레임레이트" title="그래픽 렌더러 · 최근 FPS · 그래픽 품질">렌더러 확인 중</span></div></dialog><div class="viewer" id="viewer" hidden><div class="viewerStage" id="viewerStage"></div><button class="exitViewer recViewer" id="recViewer" aria-label="녹화 시작" title="녹화 시작"><i aria-hidden="true"></i><span></span></button><button class="exitViewer" id="exitViewer" aria-label="편집으로 돌아가기"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><div class="viewerAudio compact" id="viewerAudio"><div class="playerHeader"><span class="playerTitle">♪ 음악 플레이어</span><button class="playerHandle" id="playerCollapse" aria-label="음악 플레이어 접기" title="음악 플레이어 접기">_</button></div><div class="playerControls"><div class="playerRow"><button id="musicBtn" class="btn" title="음악 재생·정지">▶ 음악</button><select id="viewerTrack" title="음악 선택"><option value="dream">몽환적인</option><option value="file">내 음악</option></select><label title="음악 볼륨">♫ <input id="viewerMusicVolume" type="range" min="0" max="100" value="40"></label></div><div class="playerRow"><button id="muteViewer" class="btn" title="효과음 켜기·끄기" aria-pressed="true">❚❚ 효과음</button><select id="viewerEffects" class="viewerEffects" aria-label="터치 효과음 종류"><option value="off">끄기</option><option value="file">불러온 효과음</option></select><label title="효과음 볼륨" class="playerSfx">효과 <input id="viewerSfxVolume" type="range" min="0" max="100" value="25"></label></div></div></div><a class="touchBrand" href="https://byotte.github.io/motionpad/" target="_blank" rel="noopener">MotionPad로 만들기</a><div class="viewerHint" id="viewerHint">그림을 터치하면 반응합니다.</div></div>
+<section class="optGroup"><div class="field"><label for="sfxTypeInput">터치 효과음</label><div class="pickRow"><select id="sfxTypeInput"><option value="off">끄기</option></select><button class="btn iconBtn previewBtn" id="sfxPreview" type="button" title="효과음 들어 보기" aria-label="효과음 들어 보기"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="btn fileBtn" id="sfxFileBtn" type="button" title="내 소리 파일 불러오기(여러 개)" aria-label="내 소리 파일 불러오기"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>파일 불러오기</span></button></div></div>
+<div class="field"><div class="fieldhead"><span>내 소리</span><span class="micro" id="soundCount"></span></div><ul class="layerList" id="soundList" aria-label="내 소리 목록"></ul><p class="micro" id="soundEmpty">불러온 소리가 없습니다. 파일 불러오기로 타격음 같은 소리를 여러 개 넣고, 영역·재질마다 골라 쓸 수 있습니다.</p></div>
+<div class="field"><div class="fieldhead"><label for="sfxVolume">터치 효과음 볼륨</label><output id="sfxVolumeValue">25%</output></div><input id="sfxVolume" type="range" min="0" max="100" value="25"></div><label class="toggle" id="vibrateRow"><input type="checkbox" id="vibrateInput" checked>칠 때 폰 진동</label></section><div class="helpRow"><label class="toggle"><input id="playerVisibleInput" type="checkbox" checked>감상 화면에 음악 플레이어 표시</label><i class="helpMark" hidden data-help-short="감상 중 한 번 터치하면 아이콘으로 작아집니다."></i></div></div></div></dialog><dialog id="layoutSettings" class="saveDialog layoutDialog"><header class="dlgHead"><h2>설정</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><fieldset class="themeOptions"><legend>색상 테마</legend><label>다크<span class="themeSample" data-theme="violet"><i></i></span><input type="radio" name="appTheme" value="violet"></label><label>라이트<span class="themeSample" data-theme="light"><i></i></span><input type="radio" name="appTheme" value="light"></label><label>모노<span class="themeSample" data-theme="mono"><i></i></span><input type="radio" name="appTheme" value="mono"></label></fieldset><fieldset class="qualityOptions"><legend>화면 표시 품질</legend><label><input type="radio" name="displayQuality" value="auto">자동</label><label><input type="radio" name="displayQuality" value="high">선명하게</label><label><input type="radio" name="displayQuality" value="balanced">가볍게</label><p>편집과 플레이 중 화면의 선명도와 기기 부담을 조절합니다.</p></fieldset><fieldset class="qualityOptions editAids"><legend>편집 도움</legend><label><input id="loupeInput" type="checkbox">돋보기</label><label class="offsetSwitch" title="손가락에 가려지지 않게 짚은 곳보다 조금 위에 그립니다"><input id="offsetInput" type="checkbox" aria-label="손가락 위에 그리기">손가락 보정</label><p>돋보기: 그리는 자리를 크게 보여 줍니다. 손가락 보정(터치 화면): 손가락에 가려지지 않게 짚은 곳보다 조금 위에 그립니다.</p></fieldset><button class="btn" id="fpsToggle" title="성능 측정">FPS</button><span class="engineBadge" id="engineBadge" aria-label="렌더러와 프레임레이트" title="그래픽 렌더러 · 최근 FPS · 그래픽 품질">렌더러 확인 중</span></div></dialog><div class="viewer" id="viewer" hidden><div class="viewerStage" id="viewerStage"></div><button class="exitViewer recViewer" id="recViewer" aria-label="녹화 시작" title="녹화 시작"><i aria-hidden="true"></i><span></span></button><button class="exitViewer" id="exitViewer" aria-label="편집으로 돌아가기"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button><div class="viewerAudio compact" id="viewerAudio"><div class="playerHeader"><span class="playerTitle">♪ 음악 플레이어</span><button class="playerHandle" id="playerCollapse" aria-label="음악 플레이어 접기" title="음악 플레이어 접기">_</button></div><div class="playerControls"><div class="playerRow"><button id="musicBtn" class="btn" title="음악 재생·정지">▶ 음악</button><select id="viewerTrack" title="음악 선택"><option value="dream">몽환적인</option><option value="file">내 음악</option></select><label title="음악 볼륨">♫ <input id="viewerMusicVolume" type="range" min="0" max="100" value="40"></label></div><div class="playerRow"><button id="muteViewer" class="btn" title="효과음 켜기·끄기" aria-pressed="true">❚❚ 효과음</button><select id="viewerEffects" class="viewerEffects" aria-label="터치 효과음 종류"><option value="off">끄기</option></select><label title="효과음 볼륨" class="playerSfx">효과 <input id="viewerSfxVolume" type="range" min="0" max="100" value="25"></label></div></div></div><a class="touchBrand" href="https://byotte.github.io/motionpad/" target="_blank" rel="noopener">MotionPad로 만들기</a><div class="viewerHint" id="viewerHint">그림을 터치하면 반응합니다.</div></div>
 <dialog id="aboutDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>프로그램 정보</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody aboutBody" tabindex="-1" autofocus><section class="optGroup"><p class="aboutName"><b>MotionPad</b> 1.0</p><p class="micro">Released 26.11.11</p><p class="micro"><span class="xMark" aria-label="X(구 트위터)">𝕏</span> · @byo528</p></section><section class="optGroup"><h3 class="aboutHead"><svg class="ic" aria-hidden="true"><use href="#i-tip"/></svg>Tip</h3><ul class="aboutTips"><li>붓·마술봉·올가미·도형 중 편한 도구로 움직일 부위를 고르세요. 고른 부위가 하나의 ‘영역’이 되고, 영역마다 움직임을 따로 정할 수 있습니다(최대 12개).</li><li>선택 방식의 ‘더하기·빼기’로 이미 만든 영역을 넓히거나 깎을 수 있습니다. ‘교체’는 영역 모양을 새로 그린 것으로 바꿉니다.</li><li>영역을 정한 뒤 움직임 옵션을 조정하면 캔버스가 자동으로 터치 모드로 바뀝니다. 캔버스 아래 ‘터치 on/off’로 언제든 켜고 끌 수 있습니다.</li><li>영역을 ‘몸체’로 지정하면 배경은 그대로 두고 몸체만 숨 쉬듯 움직입니다.</li><li>꼬리·머리카락처럼 한쪽이 붙어 있는 부위는 ‘축 지정’으로 붙은 곳을 고정해 보세요.</li><li>크게 흔들리는 부위는 ‘빈자리 채우기’를 켜면 드러나는 자리가 배경으로 메워집니다.</li><li>‘2. 얼굴 · 눈 깜빡임’의 적용을 켜고 얼굴마다 두 눈을 찍으면 저절로 깜빡입니다(얼굴 3개까지).</li><li>영역 이름을 길게 누르거나 오른쪽 클릭하면 복제·삭제·잠금 메뉴가 나옵니다.</li><li>잘못 고쳤다면 되돌리기(Ctrl+Z)로 마지막에 한 일부터 하나씩 취소할 수 있습니다.</li><li>작업은 이 브라우저에 저절로 저장되어 ‘이전 작업 이어하기’로 다시 열 수 있습니다. 다만 브라우저 기록을 지우거나 다른 기기에서는 열리지 않으니, 아끼는 작업은 ‘프로젝트 저장’으로 파일을 남겨 두세요.</li><li>‘프로젝트 저장’은 나중에 다시 열어 고칠 작업 파일이고, ‘영상으로 내보내기’는 남에게 보여 줄 영상·움짤을 만듭니다.</li><li>‘터치 파일로 내보내기’로 만든 html 파일을 보내면, 받은 사람이 브라우저로 열어 그림을 직접 눌러 볼 수 있습니다.</li><li>플레이 화면의 녹화 버튼(●)으로 터치하는 모습을 그때 들리는 소리와 함께 영상으로 저장할 수 있습니다.</li><li>가지고 계신 음악이나 효과음 파일을 불러와 플레이할 수 있습니다. 배경음악 중 ↓ 표시가 붙은 곡은 처음 고를 때 한 번만 내려받습니다.</li><li>영상 저장이 실패하거나 파일이 너무 크면 ‘세부 설정’에서 크기를 1080 이하로 줄여 보세요.</li><li>작업 중 실수로 처음 화면으로 돌아가지 않도록, 화면을 아래로 당겨도 새로고침되지 않습니다. 새로고침은 브라우저의 새로고침 버튼을 눌러 주세요.</li></ul></section><section class="optGroup aboutKeys"><h3 class="aboutHead"><svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>단축키 (PC)</h3><dl class="keyList"><dt>Ctrl + S</dt><dd>프로젝트 저장</dd><dt>Ctrl + Shift + S</dt><dd>다른 이름으로 저장</dd><dt>Ctrl + O</dt><dd>프로젝트 열기</dd><dt>Ctrl + E</dt><dd>영상으로 내보내기</dd><dt>Ctrl + Z</dt><dd>실행 취소</dd><dt>Ctrl + Shift + Z · Ctrl + Y</dt><dd>다시 실행</dd><dt>B · E</dt><dd>붓 · 지우개</dd><dt>W · L · M</dt><dd>마술봉 · 올가미 · 도형</dd><dt>V · H</dt><dd>이동 · 화면 이동</dd><dt>[ · ]</dt><dd>붓 굵기 줄이기 · 키우기</dd><dt>N</dt><dd>새 영역</dd><dt>Ctrl + J</dt><dd>영역 복제</dd><dt>Delete</dt><dd>영역 삭제</dd><dt>+ · − · 0</dt><dd>화면 확대 · 축소 · 원래 크기</dd><dt>마우스 휠</dt><dd>화면 확대 · 축소</dd><dt>스페이스 바 + 끌기</dt><dd>캔버스 이동</dd><dt>T</dt><dd>터치 on/off</dd><dt>P</dt><dd>플레이</dd><dt>Enter</dt><dd>나눠 그린 올가미 닫아서 완료</dd><dt>Esc</dt><dd>방금 선택 취소 · 플레이 화면 나가기</dd></dl></section></div></dialog><dialog id="saveAsDialog" class="saveDialog" aria-labelledby="saveAsTitle"><form id="saveAsForm"><header class="dlgHead"><h2 id="saveAsTitle">이름 바꿔 저장</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody"><label for="saveAsName">파일 이름</label><input id="saveAsName" type="text" maxlength="70" autocomplete="off" autofocus><p class="mini">.motionpad.json 파일로 다운로드합니다.</p></div><footer class="dlgFoot"><button class="btn primary" type="submit">다운로드</button><button id="cancelSaveAs" class="btn" type="button">취소</button></footer></form></dialog>
 <dialog id="confirmDialog" class="saveDialog" aria-labelledby="confirmTitle"><header class="dlgHead"><h2 id="confirmTitle">확인</h2></header><div class="dlgBody"><p id="confirmMessage"></p></div><footer class="dlgFoot"><button id="confirmCancel" class="btn" type="button">취소</button><button id="confirmOk" class="btn warn" type="button">확인</button></footer></dialog><dialog id="zoneMenuDialog" class="saveDialog" aria-labelledby="zoneMenuTitle"><header class="dlgHead"><h2 id="zoneMenuTitle">영역</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus><div class="settingActions"><button id="zoneMenuDuplicate" class="btn" type="button">복제</button><button id="zoneMenuDelete" class="btn warn" type="button">삭제</button><button id="zoneMenuLock" class="btn" type="button">잠금</button></div><div class="settingActions zoneMenuOrder"><button id="zoneMenuHide" class="btn" type="button">숨기기</button><button id="zoneMenuUp" class="btn" type="button">위로</button><button id="zoneMenuDown" class="btn" type="button">아래로</button></div><div class="settingActions zoneMenuMotion"><button id="zoneMenuCopy" class="btn" type="button">움직임 복사</button><button id="zoneMenuPaste" class="btn" type="button">움직임 붙여넣기</button></div></div></dialog>
-<input id="imageFile" class="sr" type="file" accept="image/*"><input id="backupFile" class="sr" type="file" accept="application/json,.json"><input id="musicFile" class="sr" type="file" accept="audio/*"><input id="sfxFile" class="sr" type="file" accept="audio/*"><button id="imageBtn" type="button" hidden></button><button id="restoreBtn" type="button" hidden></button>
+<input id="imageFile" class="sr" type="file" accept="image/*"><input id="backupFile" class="sr" type="file" accept="application/json,.json"><input id="musicFile" class="sr" type="file" accept="audio/*"><input id="sfxFile" class="sr" type="file" accept="audio/*" multiple><button id="imageBtn" type="button" hidden></button><button id="restoreBtn" type="button" hidden></button>
 <dialog id="exprDialog" aria-labelledby="exprTitle">
  <div class="blinkHead"><h2 id="exprTitle">표정 세부 설정</h2><button class="dlgX" id="exprClose" type="button" aria-label="닫기">×</button></div>
  <div class="blinkToolbar exprToolbar"><label>표정 <select id="exprPick"><option value="smile">웃음</option><option value="shy">부끄러움</option><option value="cry">울먹임</option><option value="angry">화남</option><option value="surprise">놀람</option></select></label><select id="exprPreset" aria-label="프리셋 불러오기"><option value="">프리셋 불러오기</option><option value="smile">웃음 프리셋</option><option value="shy">부끄러움 프리셋</option><option value="cry">울먹임 프리셋</option><option value="angry">화남 프리셋</option><option value="surprise">놀람 프리셋</option></select><button class="btn" id="exprCompare" type="button" aria-pressed="false" title="누르고 있는 동안 바꾸기 전 얼굴을 봅니다">원래 얼굴</button><span class="exprHist"><button class="btn iconBtn" id="exprUndo" type="button" aria-label="실행 취소" title="실행 취소"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button><button class="btn iconBtn" id="exprRedo" type="button" aria-label="다시 실행" title="다시 실행"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button></span><span class="exprZoom"><button class="btn iconBtn" id="exprZoomOut" type="button" aria-label="축소" title="축소"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="btn" id="exprZoomReset" type="button" title="얼굴에 맞추기">100%</button><button class="btn iconBtn" id="exprZoomIn" type="button" aria-label="확대" title="확대"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button></span></div>
@@ -1084,9 +1101,10 @@ async function drawOutfitLayers(g,W,H){
   if(!l.visible)continue;
   let im;try{im=await layerImage(l.key)}catch(_){continue}
   g.drawImage(im,l.x*W,l.y*H,l.w*W,l.h*H);
+  noteLayerAlpha(l,im);// 손가락 아래 레이어 찾기용(materials.js)
  }
 }
-function layerMeta(l){return {key:l.key,id:l.id,x:l.x,y:l.y,w:l.w,h:l.h,initial:l.initial,visible:l.visible}}
+function layerMeta(l){return {key:l.key,id:l.id,x:l.x,y:l.y,w:l.w,h:l.h,initial:l.initial,visible:l.visible,material:l.material||0}}
 function historyLayers(){return outfitLayers.map(layerMeta)}
 function applyLayerHistory(list){outfitLayers=(list||[]).filter(l=>layerBlobs.has(l.key)).map(l=>({...l}))}
 function layersDiffer(list){return JSON.stringify(list||[])!==JSON.stringify(historyLayers())}
@@ -1110,7 +1128,7 @@ function restoreLayers(list){
   if(!(e?.blob instanceof Blob))continue;
   const n=(v,d)=>Number.isFinite(v)?v:d;
   const w=clamp(n(e.w,1),.0005,64),h=clamp(n(e.h,1),.0005,64);
-  out.push({key:layerKeyFor(e.blob),id:layerId(e.id,`layer${out.length+1}`),x:clamp(n(e.x,0),-64,64),y:clamp(n(e.y,0),-64,64),w,h,initial:e.initial!==false,visible:e.visible!==false});
+  out.push({key:layerKeyFor(e.blob),id:layerId(e.id,`layer${out.length+1}`),x:clamp(n(e.x,0),-64,64),y:clamp(n(e.y,0),-64,64),w,h,initial:e.initial!==false,visible:e.visible!==false,material:Math.round(Number(e.material))||0});
  }
  outfitLayers=out;
 }
@@ -1193,7 +1211,11 @@ function paintLayers(){
   const down=btn('▼','뒤로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i-1,0,l)}),i===0);
   const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
   const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down,del);
-  row.append(vis,th,id,init,btns);return row;
+  // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
+  const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리)';
+  for(const [v,t] of [[0,'재질 없음'],...materials.map(m=>[m.slot,'재질: '+m.name])]){const o=document.createElement('option');o.value=v;o.textContent=t;mat.append(o)}
+  mat.value=String(matInfo(l.material)?l.material:0);mat.onchange=()=>layerEdit(()=>{l.material=Number(mat.value)},false);
+  row.append(vis,th,id,init,mat,btns);return row;
  }));
 }
 function openLayerDialog(){
@@ -1284,7 +1306,7 @@ function transitionLayers(changes,kind='fade',dur=LAYER_FADE_MS){
  return layerFadeQueue=layerFadeQueue.then(run,run);
 }
 
-// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. 불러온 효과음 파일은 담는다. ──
+// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. 내 소리·재질은 담는다. ──
 // 영역 이름 = 게임의 zone ID, 레이어 ID = 게임의 layer ID. 영문·숫자·_- 가 아닌 영역 이름은 알려 준다(내보내기는 그대로 한다).
 async function scaleBlob(blob,s,type){
  const im=await loadImage(blob);
@@ -1301,8 +1323,8 @@ async function exportGameScene(){
   const layers=layersForSave();
   const data={format:'motionpad-project',version:layers.length?3:2,editorVersion:'1.0.0',sceneId:layerId(projectName,'scene'),savedAt:new Date().toISOString(),
    zones:snapshot.zones,extra:{...snapshot.extra,track:'dream',layers:[]},audio:null,audioName:'',sfxName:''};
-  // 불러온 효과음 파일(타격음 등)도 담는다. 내장 효과음은 게임판이 sfx/ 폴더에서 받는다.
-  if(sfxType==='file'&&sfxBlob){data.sfx=await toDataURL(sfxBlob);data.sfxName=sfxName}
+  // 내 소리(소리 상자, 타격음 등)도 담는다. 내장 효과음은 게임판이 sfx/ 폴더에서 받는다.
+  data.extra.sounds=await soundsAsData();
   data.image=await toDataURL(await scaleBlob(imgBlob,s,type));
   data.extra.layers=await Promise.all(layers.map(async l=>({...l,key:undefined,blob:await toDataURL(await scaleBlob(l.blob,s,'image/png'))})));
   const name=(safeProjectFilename(projectName).replace(/\.motionpad\.json$/,''))+'.scene.json';
@@ -1411,7 +1433,7 @@ const polygon=(kind==='polygon'&&Array.isArray(z.polygon)?z.polygon:[]).slice(0,
 const runs=(kind==='raster'&&Array.isArray(z.runs)?z.runs:[]).slice(0,150000).map(v=>[Math.max(0,Math.floor(n(v[0],0))),Math.max(0,Math.floor(n(v[1],0)))]).filter(([a,b])=>b&&a<TILE*TILE);
 const ctx={i,kind,strokes,polygon,runs},v={};for(const f of ZONE_FIELDS)v[f.key]=f.read(z,ctx);Object.assign(v,zoneRuntime(i));
 if(kind==='brush'&&strokes.length)recalcBounds(v);if(kind==='polygon'&&polygon.length)recalcPolygon(v);return v}
-function stateSnapshot(){return JSON.stringify({img:imageVersion,zones:zones.map(clean),selected,base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},ambient:{...ambient},mask:{color:$('maskColorInput').value,opacity:$('maskOpacityInput').value},face:faceHistory(),layers:historyLayers()})}
+function stateSnapshot(){return JSON.stringify({img:imageVersion,zones:zones.map(clean),selected,base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},ambient:{...ambient},mask:{color:$('maskColorInput').value,opacity:$('maskOpacityInput').value},face:faceHistory(),layers:historyLayers(),mat:materialsState()})}
 // E5: 표정 창은 창을 연 뒤에 쌓인 기록만 되돌린다. 바닥 = 창을 열 때 기록 깊이(앞에서 밀려난 칸 수를 더한 절대 위치).
 let historyShifts=0,exprUndoFloor=Infinity,exprRedoFloor=0;
 function exprCanUndo(){return undoStack.length+historyShifts>exprUndoFloor}
@@ -1452,7 +1474,7 @@ document.addEventListener('focusout',e=>{if(pendingHistory?.el===e.target)pendin
 function historyApply(snap,label){const d=JSON.parse(snap);
  if(d.img!=null&&d.img!==imageVersion&&imageVersions.has(d.img)){historyBusy=true;if(d.layers)applyLayerHistory(d.layers);replaceImage(imageVersions.get(d.img),d.img).then(()=>{historyApplyState(d);if(label)setStatus(`${label} · 그림 ${sourceSize.w}×${sourceSize.h}`)}).catch(e=>showNotice('되돌리기','그림을 되돌리지 못했습니다.'+why(e))).finally(()=>{historyBusy=false;refreshHistory()});return}
  historyApplyState(d)}
-function historyApplyState(d){pendingHistory=null;if(d.face)applyFaceHistory(d.face);zones=d.zones.slice(0,LIMIT).map(sanitize);normalizeBaseOrder();baseClipEnabled=!!d.base?.clip;baseBackgroundExclude=d.base?.exclude!==false;baseEdge=clamp(d.base?.edge??1,0,8);lastBaseSignature='';selected=d.selected;if(!getSelected())selected=zones[0]?.id||null;if(d.ambient){Object.assign(ambient,d.ambient);$('ambientOn').checked=ambient.enabled;for(const [k,id] of [['breath','ambientBreath'],['sway','ambientSway'],['light','ambientLight']])$(id).value=ambient[k];updateAmbientLabels();paintFaceOptions()}if(d.mask){$('maskColorInput').value=d.mask.color;$('maskOpacityInput').value=d.mask.opacity;$('maskOpacityValue').textContent=d.mask.opacity+'%'}markMask();updateUI();refreshBaseUI();scheduleSave();refreshHistory();leaveFacePlaceMode();if(d.layers&&layersDiffer(d.layers)){applyLayerHistory(d.layers);recomposeLayers().then(paintLayers)}}
+function historyApplyState(d){pendingHistory=null;if(d.face)applyFaceHistory(d.face);if(d.mat)restoreMaterials(d.mat);zones=d.zones.slice(0,LIMIT).map(sanitize);normalizeBaseOrder();baseClipEnabled=!!d.base?.clip;baseBackgroundExclude=d.base?.exclude!==false;baseEdge=clamp(d.base?.edge??1,0,8);lastBaseSignature='';selected=d.selected;if(!getSelected())selected=zones[0]?.id||null;if(d.ambient){Object.assign(ambient,d.ambient);$('ambientOn').checked=ambient.enabled;for(const [k,id] of [['breath','ambientBreath'],['sway','ambientSway'],['light','ambientLight']])$(id).value=ambient[k];updateAmbientLabels();paintFaceOptions()}if(d.mask){$('maskColorInput').value=d.mask.color;$('maskOpacityInput').value=d.mask.opacity;$('maskOpacityValue').textContent=d.mask.opacity+'%'}markMask();updateUI();refreshBaseUI();scheduleSave();refreshHistory();leaveFacePlaceMode();if(d.layers&&layersDiffer(d.layers)){applyLayerHistory(d.layers);recomposeLayers().then(paintLayers)}}
 $('undoBtn').onclick=()=>{if(mode==='lasso'&&lassoSegments.length){$('lassoUndo').click();return}clearSelectionDrafts();if(historyUndo())setStatus('실행 취소했습니다.')};
 $('redoBtn').onclick=()=>{clearSelectionDrafts();if(historyRedo())setStatus('다시 실행했습니다.')};
 function recalcPolygon(z){let x0=1,y0=1,x1=0,y1=0;for(const p of z.polygon){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}z.x=(x0+x1)/2;z.y=(y0+y1)/2;z.rx=Math.max(.009,(x1-x0)/2);z.ry=Math.max(.009,(y1-y0)/2)}
@@ -2353,13 +2375,14 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
   const p=pointerPos(e);pointers.set(e.pointerId,p);paintLoupe(p);
   if(viewerOpen||mode==='play'||touchPreview){
     if(pointers.size>1){if(!viewerOpen){if(gesture?.type==='play')stopPlay(zones.find(v=>v.id===gesture.id));beginPinch(true)}return}
-    let z=solidAt(p.x,p.y)?hit(p.x,p.y):null;if(z&&gameZoneOff.has(z.name))z=null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
+    let z=solidAt(p.x,p.y)?hit(p.x,p.y):null;if(z&&gameZoneOff.has(z.name))z=null;touchPick=z?pickAt(p.x,p.y):null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
     if(z){z.dragging=false;z.desiredX=z.desiredY=z.desiredScale=0;z.hitX=p.x;z.hitY=p.y;z.grabX=p.x;z.grabY=p.y}return;
   }
   if(mode==='pan'||spacePanHeld){
     if(pointers.size!==1)return;gesture={type:'pan',clientX:e.clientX,clientY:e.clientY,panX,panY};return;
   }
   if(pointers.size>1){beginPinch();return}
+  if(mode==='material'){gesture=matPointerDown(p);return}
   if(mode==='wand'){magicSelect(p.x,p.y);return}
   if(mode==='faceMouth'){faceMouthTap(p);return}
   if(mode==='faceBrow'||mode==='faceEar'){gesture={type:mode,points:[[p.x,p.y]],last:p};return}
@@ -2397,6 +2420,7 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
 overlay.addEventListener('pointermove',e=>{
   if(!ready||!pointers.has(e.pointerId))return;e.preventDefault();const p=pointerPos(e);paintLoupe(p);
   pointers.set(e.pointerId,p);const g=gesture;if(!g)return;
+  if(g.type==='matPaint'){matPointerMove(g,p);return}
   if(g.type==='pinch-nav'){if(pointers.size<2)return;const arr=[...pointers.values()],next=clamp(g.zoom*clientDist(arr)/g.dist,1,4);zoomLevel=next;panX=g.panX+(arr[0].cx+arr[1].cx)/2-g.ccx;panY=g.panY+(arr[0].cy+arr[1].cy)/2-g.ccy;applyZoom();return}
   if(g.type==='pinch'){
     if(pointers.size<2)return;const arr=[...pointers.values()],z=zones.find(v=>v.id===g.id);
@@ -2454,6 +2478,7 @@ function finishPointer(e,cancelled=false){
   if(g.type==='move'){if(pointers.size===0){gesture=null;updateUI();scheduleSave()}return}
   if(g.type==='handle'){if(pointers.size===0){gesture=null;updateUI();scheduleSave()}return}
   if(g.type==='pan'){if(!pointers.size)gesture=null;return}
+  if(g.type==='matPaint'){if(!pointers.size){gesture=null;scheduleSave()}return}
   if(cancelled){if(g.type==='play'){const z=zones.find(v=>v.id===g.id);if(z)z.stroking=false;stopPlay(z)}if(!pointers.size)gesture=null;setStatus('터치가 중단되어 그리기를 취소했습니다.');return}
   if(g.type==='play'){
     if(pointers.size===0){
@@ -2474,7 +2499,7 @@ function finishPointer(e,cancelled=false){
           const d=z.pressDepth||0,[nx,ny]=pressDirection(z,g.start);stopPlay(z);
           z.physVX=clamp((z.physVX||0)-nx*d*(z.spring||14)*1.1,-.28,.28);z.physVY=clamp((z.physVY||0)-ny*d*(z.spring||14)*1.1,-.28,.28);z.pressDepth=0;
           playSfx(.5+Math.min(.7,d*40),z);haptic(.5);gameTouch(z,'hold',Math.min(1,d*80),age)}
-      }gesture=null;
+      }gesture=null;touchPick=null;
     }return;
   }
   if(pointers.size>0)return;
@@ -3159,7 +3184,7 @@ function maskPreview(i,z,isSelected){
 const CV={};
 function readCanvasColors(){
  const cs=getComputedStyle(document.documentElement);
- for(const k of ['label','labelInk','point','pointEdge','pointInk','pivot2','branch','select','selectFill','shape','shapeFill','erase','handle'])CV[k]=cs.getPropertyValue('--cv-'+k).trim();
+ for(const k of ['label','labelInk','point','pointEdge','pointInk','pivot2','branch','select','selectFill','shape','shapeFill','erase','handle','mat'])CV[k]=cs.getPropertyValue('--cv-'+k).trim();delete CV.matRGB;
 }
 readCanvasColors();
 function drawOverlay(){
@@ -3168,7 +3193,7 @@ function drawOverlay(){
  ctx.clearRect(0,0,w,h);
  const px=w/Math.max(1,overlay.getBoundingClientRect().width);// 화면 1픽셀 = 캔버스 몇 픽셀
  if(viewerOpen||(!$('showZones').checked&&mode==='play'))return;
- if($('showZones').checked){
+ if($('showZones').checked&&mode!=='material'){// 재질 도구일 때는 재질 칠만
   ctx.font=`${Math.max(12,w*.018)}px system-ui,sans-serif`;
   ctx.textBaseline='middle';
   for(let i=0;i<zones.length;i++){
@@ -3184,7 +3209,8 @@ function drawOverlay(){
    ctx.fillStyle=CV.labelInk;ctx.fillText(z.name,tx-tw/2,ty);
   }
  }
-const active=getSelected();if(active&&active.pivotEnabled&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=Math.max(2,w*.0028);const x=active.pivotX*w,y=active.pivotY*h;ctx.beginPath();ctx.arc(x,y,Math.max(7,w*.012),0,6.283);ctx.stroke();ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);ctx.stroke();ctx.restore()}
+ drawMaterialOverlay(ctx,w,h);// 12-10: 재질 칠(재질 도구일 때만)
+const active=mode==='material'?null:getSelected();if(active&&active.pivotEnabled&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=Math.max(2,w*.0028);const x=active.pivotX*w,y=active.pivotY*h;ctx.beginPath();ctx.arc(x,y,Math.max(7,w*.012),0,6.283);ctx.stroke();ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);ctx.stroke();ctx.restore()}
 if(active?.extraPivots?.length&&$('showZones').checked){ctx.save();ctx.fillStyle=CV.pivot2;for(const [px,py] of active.extraPivots){ctx.beginPath();ctx.arc(px*w,py*h,Math.max(5,w*.008),0,Math.PI*2);ctx.fill()}ctx.restore()}
 if(active?.branch?.length&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.branch;ctx.lineWidth=3;ctx.setLineDash([4,7]);ctx.beginPath();active.branch.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.stroke();ctx.restore()}
 if(active&&active.spine?.length&&$('showZones').checked){ctx.save();ctx.strokeStyle=CV.point;ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.beginPath();active.spine.forEach(([x,y],i)=>i?ctx.lineTo(x*w,y*h):ctx.moveTo(x*w,y*h));ctx.stroke();ctx.restore()}
@@ -3583,7 +3609,7 @@ function playBuiltinSfx(kind,power){
  src.connect(gain);gain.connect(audioMaster);src.start();return true;
 }
 
-function ensureAudio(){if(audioCtx)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error('오디오 지원이 없는 브라우저입니다.');audioCtx=new A();audioMaster=audioCtx.createGain();audioMaster.gain.value=.75;audioMaster.connect(audioCtx.destination);musicBus=audioCtx.createGain();musicBus.connect(audioCtx.destination);decodeBuiltinSfx()}
+function ensureAudio(){if(audioCtx)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)throw Error('오디오 지원이 없는 브라우저입니다.');audioCtx=new A();audioMaster=audioCtx.createGain();audioMaster.gain.value=.75;audioMaster.connect(audioCtx.destination);musicBus=audioCtx.createGain();musicBus.connect(audioCtx.destination);decodeBuiltinSfx();warmMySounds()}
 // 영상 녹화용 소리 갈래: 효과음(audioMaster)과 배경음악(musicBus)이 스피커로 가는 길에 녹화 쪽 길을 하나 더 잇는다.
 let musicBus=null;
 function audioRecordTap(){ensureAudio();const dest=audioCtx.createMediaStreamDestination();audioMaster.connect(dest);musicBus.connect(dest);return {track:dest.stream.getAudioTracks()[0],stop(){try{audioMaster.disconnect(dest);musicBus.disconnect(dest)}catch(_){}}}}
@@ -3629,20 +3655,9 @@ async function chooseTrack(t){if(t!=='file'&&!await ensureBgm(t)){paintTrackOpti
 $('trackSelect').onchange=e=>chooseTrack(e.target.value);$('viewerTrack').onchange=e=>chooseTrack(e.target.value);paintTrackOptions();
 $('musicVolume').oninput=e=>{$('musicVolumeValue').textContent=e.target.value+'%';$('viewerMusicVolume').value=e.target.value;setMusicVolume(e.target.value);scheduleSave()};$('viewerMusicVolume').oninput=e=>{$('musicVolume').value=e.target.value;$('musicVolumeValue').textContent=e.target.value+'%';setMusicVolume(e.target.value);scheduleSave()};
 $('sfxVolume').oninput=e=>{$('sfxVolumeValue').textContent=e.target.value+'%';scheduleSave()};$('muteViewer').onclick=()=>{effectMuted=!effectMuted;$('muteViewer').textContent=effectMuted?'▶ 효과음':'❚❚ 효과음';$('muteViewer').setAttribute('aria-pressed',String(!effectMuted))};
-// 3-M: 내 효과음 파일. 짧은 소리 하나를 불러와 터치할 때마다 낸다(프로젝트에 함께 저장).
-function playFileSfx(power){
- if(!sfxBlob)return;
- if(!sfxBuffer){if(sfxBuffer===null){sfxBuffer=false;sfxBlob.arrayBuffer().then(b=>audioCtx.decodeAudioData(b)).then(buf=>{sfxBuffer=buf}).catch(e=>{sfxBuffer=null;console.warn('효과음 파일',e)})}return}
- const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=sfxBuffer;
- gain.gain.value=Math.min(1,Number($('sfxVolume').value)/100*clamp(power,.3,1.7));
- src.connect(gain);gain.connect(audioMaster);src.start(0,0,Math.min(sfxBuffer.duration,4));
-}
-function paintSfxFile(){for(const id of ['sfxTypeInput','viewerEffects']){const o=$(id).querySelector('option[value="file"]');o.hidden=o.disabled=!sfxBlob;o.textContent=sfxBlob?`불러온 효과음 · ${sfxName}`.slice(0,40):'불러온 효과음'}}
-$('sfxFileBtn').onclick=()=>$('sfxFile').click();
-$('sfxFile').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|ogg|webm)$/i.test(f.name)){showNotice('효과음 파일','오디오 파일(mp3·wav 등)을 골라 주세요.');return}if(f.size>2*1024*1024){showNotice('효과음 파일','효과음 파일은 2MB 이하의 짧은 소리만 쓸 수 있습니다.');return}sfxBlob=f;sfxName=f.name;sfxBuffer=null;paintSfxFile();$('sfxTypeInput').value='file';$('sfxTypeInput').dispatchEvent(new Event('change'));try{ensureAudio();playFileSfx(1)}catch(_){}setStatus('효과음 파일을 불러왔습니다: '+f.name)};
-paintSfxFile();
+// 내 효과음 파일은 소리 상자(materials.js)로 옮겼다(12-10).
 $('musicFileBtn').onclick=()=>$('musicFile').click();$('musicFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|ogg|webm)$/i.test(f.name)){showNotice('음악 파일','오디오 파일(mp3·wav 등)을 골라 주세요.');return}if(f.size>15*1024*1024){showNotice('음악 파일','음악 파일은 15MB 이하만 쓸 수 있습니다. 더 작은 파일을 골라 주세요.');return}audioBlob=f;audioName=f.name;setTrack('file');scheduleSave();setStatus('음악 파일을 불러왔습니다: '+f.name);e.target.value=''};
-async function restoreProjectObject(o){stopMusic();restoreLayers(o.extra?.layers);layersPreset=true;await useBlob(o.image,true);zones=(o.zones||[]).slice(0,LIMIT).map(sanitize);normalizeBaseOrder();selected=zones[0]?.id||null;audioBlob=o.audio||null;audioName=o.audioName||'';sfxBlob=o.sfx||null;sfxName=o.sfxName||'';sfxBuffer=null;paintSfxFile();restoreExtra(o.extra||{});setMode("play");undoStack=[];redoStack=[];refreshHistory();markMask();updateUI();scheduleSave();markProjectSaved()}
+async function restoreProjectObject(o){stopMusic();restoreLayers(o.extra?.layers);layersPreset=true;await useBlob(o.image,true);zones=(o.zones||[]).slice(0,LIMIT).map(sanitize);normalizeBaseOrder();selected=zones[0]?.id||null;audioBlob=o.audio||null;audioName=o.audioName||'';sfxBlob=o.sfx||null;sfxName=o.sfxName||'';sfxBuffer=null;{const ex={...(o.extra||{})};restoreSounds(ex.sounds);restoreMaterials(ex.materials);delete ex.sounds;delete ex.materials;restoreExtra(ex)}setMode("play");undoStack=[];redoStack=[];refreshHistory();markMask();updateUI();scheduleSave();markProjectSaved()}
 
 function openDB(){return new Promise((ok,fail)=>{if(!('indexedDB'in window))return fail(Error('IndexedDB 지원 안 됨'));const req=indexedDB.open('motionpad-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('projects');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})}
 function dbPutKey(key,v){return new Promise((ok,fail)=>{const t=db.transaction('projects','readwrite');t.objectStore('projects').put(v,key);t.oncomplete=ok;t.onerror=()=>fail(t.error)})}
@@ -4124,10 +4139,11 @@ async function saveProject(requestedName=projectName,pickLocation=false){
       extra:{...extraState(),projectName:requestedName},
       zones:zones.map(clean)
     });
-    const data=JSON.parse(snapshot),layerSave=layersForSave();
+    const data=JSON.parse(snapshot),layerSave=layersForSave(),soundSave=soundsForSave();
     data.image=await toDataURL(image);
     data.audio=audio?await toDataURL(audio):null;
     if(sfx)data.sfx=await toDataURL(sfx);
+    data.extra.sounds=await soundsAsData(soundSave);// 12-10 소리 상자
     // 착장 레이어가 있으면 판 3(옛 편집기는 열지 않는다 = 레이어를 모르고 덮어쓰지 않게)
     if(layerSave.length){data.version=3;data.extra.layers=await Promise.all(layerSave.map(async l=>({...l,blob:await toDataURL(l.blob)})))}
     const file=new Blob([JSON.stringify(data)],{type:'application/json'});
@@ -4169,7 +4185,7 @@ $('restoreBtn').onclick=()=>$('backupFile').click();$('backupFile').onchange=asy
 let storedLayoutProject=null;async function boot(){try{db=await openDB();await refreshNamed();refreshBgmHave();const stored=await dbGet();if(stored?.image)storedLayoutProject=stored;}catch(e){console.warn('자동 저장소를 사용할 수 없습니다.',e)}$('resumeProject').hidden=!storedLayoutProject}
 window.addEventListener('visibilitychange',()=>{last=performance.now()});window.addEventListener('pagehide',()=>{if(ready&&db)dbPut({image:imgBlob,zones:zones.map(clean),audio:audioBlob,audioName,sfx:sfxBlob,sfxName,extra:extraState(),savedAt:Date.now()}).catch(()=>{})});
 // F-1: 터치 파일에 넣을 내장 효과음 = 전체 설정 하나 + 영역마다 고른 것(빼먹으면 받은 쪽에서 소리가 빠진다)
-function touchSfxIds(){return [...new Set([sfxType,...zones.map(z=>z.sfx)])].filter(id=>id&&Object.hasOwn(builtinSfx64,id))}
+function touchSfxIds(){return [...new Set([sfxType,...zones.map(z=>z.sfx),...materials.map(m=>m.sfx)])].filter(id=>id&&Object.hasOwn(builtinSfx64,id))}// 12-10: 재질 소리도
 /* 터치 파일 내보내기: 받은 사람이 열어서 바로 만져 보는 html 파일 하나. 서버 없이 파일만 주고받는다.
    TOUCH_SHELL은 효과음·음악을 뺀 이 앱의 사본(gzip+base64)으로, 빌드가 채운다(tools/build.js).
    여기에 그림(편집용 크기, WebP)·영역·설정, 고른 효과음 하나, 고르면 배경음악 한 곡을 넣어 저장한다.
@@ -4190,7 +4206,7 @@ async function touchMusicBlob(){
 }
 async function touchPlan(){
  const img=await touchImageBlob(),music=await touchMusicBlob().catch(()=>null);
- const sfx=(sfxType==='file'?b64Size(sfxBlob?.size||0):0)+touchSfxIds().reduce((n,id)=>n+(builtinSfx64[id]?.length||0),0);
+ const sfx=mySounds.reduce((n,s)=>n+b64Size(s.blob.size),0)+touchSfxIds().reduce((n,id)=>n+(builtinSfx64[id]?.length||0),0);
  const base=TOUCH_SHELL_BYTES+b64Size(img?.size||0)+sfx+JSON.stringify(zones.map(clean)).length+JSON.stringify(extraState()).length+2048;
  return {img,music,base,musicBytes:music?b64Size(music.size):0};
 }
@@ -4227,7 +4243,7 @@ $('touchExportBtn').onclick=async()=>{
   const p=await touchPlan(),withMusic=$('touchMusic').checked&&!!p.music;
   const shell=await gunzipText(TOUCH_SHELL);
   const project={format:'motionpad-project',version:2,zones:zones.map(clean),
-   extra:{...extraState(),layers:[],projectName,track:withMusic?'file':'dream'},
+   extra:{...extraState(),layers:[],sounds:await soundsAsData(),materials:bakedMaterials(),projectName,track:withMusic?'file':'dream'},// 레이어는 그림에 합쳐 넣으므로 레이어 재질은 칠에 굽는다
    audioName:withMusic?touchMusicName():'',sfxName,
    image:await toDataURL(p.img),audio:withMusic?await toDataURL(p.music):null,
    sfx:sfxType==='file'&&sfxBlob?await toDataURL(sfxBlob):null};
@@ -4864,15 +4880,12 @@ $('sfxVolume').addEventListener('input',e=>{$('viewerSfxVolume').value=e.target.
 function playSfx(power=1,z=null){
   if(effectMuted||sfxType==='off'||gamePlayer&&!gameSfx)return;
   const vol=Number($('sfxVolume').value)/100;if(!vol)return;
-  const kind=z?.sfx&&Object.hasOwn(builtinSfx64,z.sfx)?z.sfx:sfxType;// F-1: 영역에 고른 효과음이 있으면 그것
-  try{ensureAudio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
-    if(kind==='file'){playFileSfx(power);return}
-    playBuiltinSfx(kind,power);
-  }catch(e){console.warn('효과음 오류',e)}
+  playSoundId(soundFor(z),power);// 12-10: 손가락 아래 재질 → 영역 효과음(F-1) → 전체 설정 (materials.js)
 }
-function extraState(){return {blink:{eyes:blinkEyesForSave(),speed:blinkSpeed,interval:blinkInterval},faces:facesForSave(),base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},projectName:projectName||'내 프로젝트',maskColor:$('maskColorInput').value,maskOpacity:Number($('maskOpacityInput').value),track:$('trackSelect').value,musicVolume:Number($('musicVolume').value),sfxVolume:Number($('sfxVolume').value),sfxType,playerVisible,ambient:{...ambient},qualityMode,layers:layersForSave()}}
+function extraState(){return {blink:{eyes:blinkEyesForSave(),speed:blinkSpeed,interval:blinkInterval},faces:facesForSave(),base:{clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge},projectName:projectName||'내 프로젝트',maskColor:$('maskColorInput').value,maskOpacity:Number($('maskOpacityInput').value),track:$('trackSelect').value,musicVolume:Number($('musicVolume').value),sfxVolume:Number($('sfxVolume').value),sfxType,playerVisible,ambient:{...ambient},qualityMode,layers:layersForSave(),sounds:soundsForSave(),materials:materialsState()}}
 function restoreExtra(d){
  restoreBlink(d?.blink);restoreFaces(d?.faces);restoreLayers(d?.layers);
+ if(d&&Object.hasOwn(d,'sounds'))restoreSounds(d.sounds);if(d&&Object.hasOwn(d,'materials'))restoreMaterials(d.materials);
  baseClipEnabled=!!d?.base?.clip;baseBackgroundExclude=d?.base?.exclude!==false;baseEdge=clamp(Number(d?.base?.edge??1),0,8);lastBaseSignature='';markMask();refreshBaseUI();
   projectName=d?.projectName||'내 프로젝트';
   $('maskColorInput').value=/^#[0-9a-f]{6}$/i.test(d?.maskColor)?d.maskColor:'#45d8a9';
@@ -4884,7 +4897,7 @@ function restoreExtra(d){
   $('sfxVolume').value=d?.sfxVolume??25;
   $('viewerSfxVolume').value=$('sfxVolume').value;
   $('sfxVolumeValue').textContent=$('sfxVolume').value+'%';
-  sfxType=d?.sfxType==='off'||Object.hasOwn(builtinSfx64,d?.sfxType??'')||(d?.sfxType==='file'&&sfxBlob)?d.sfxType:SFX_DEFAULT;$('sfxTypeInput').value=$('viewerEffects').value=sfxType;
+  {const legacy=adoptLegacySfx();let t=d?.sfxType;if(t==='file')t=legacy;sfxType=t&&isSoundId(t)?t:SFX_DEFAULT}paintSoundSelects();// 예전 '불러온 효과음'(file)은 소리 상자로 옮긴 id
   playerVisible=d?.playerVisible!==false;$('playerVisibleInput').checked=playerVisible;
   for(const k of ['enabled','breath','sway'])ambient[k]=d?.ambient?.[k]??AMBIENT_DEFAULT[k];ambient.light=0;
   ambient.face=faceRefOk(d?.ambient?.face)?d.ambient.face:'';ambient.faceAmt=clamp(Number(d?.ambient?.faceAmt??50)||0,0,100);ambient.idleFace=faceRefOk(d?.ambient?.idleFace)?d.ambient.idleFace:'';ambient.idleEvery=['rare','mid','often'].includes(d?.ambient?.idleEvery)?d.ambient.idleEvery:'mid';paintFaceOptions();
@@ -4897,7 +4910,7 @@ function restoreExtra(d){
 // E6(사용자 결정): 새 그림을 열면 움직임·몸체·눈·얼굴 설정은 기본값으로, 소리·선택 색·화질·플레이 화면 표시는 그대로.
 function resetSettingsForNewImage(){
  const keep=extraState();
- restoreExtra({maskColor:keep.maskColor,maskOpacity:keep.maskOpacity,track:keep.track,musicVolume:keep.musicVolume,sfxVolume:keep.sfxVolume,sfxType:keep.sfxType,playerVisible:keep.playerVisible,qualityMode:keep.qualityMode});
+ restoreExtra({maskColor:keep.maskColor,maskOpacity:keep.maskOpacity,track:keep.track,musicVolume:keep.musicVolume,sfxVolume:keep.sfxVolume,sfxType:keep.sfxType,materials:null,playerVisible:keep.playerVisible,qualityMode:keep.qualityMode});
 }
 // Make all 'change' events, including effect sliders, part of the undo history.
 $('showZones').addEventListener('change',()=>scheduleSave());
@@ -4935,12 +4948,13 @@ function setMode(m){
   for(const b of document.querySelectorAll('.mode'))b.setAttribute('aria-pressed',String(b.dataset.mode===m));
   if(ready&&!viewerOpen)requestAnimationFrame(fit);
   for(const b of document.querySelectorAll('.mode'))b.classList.toggle('active',b.dataset.mode===m);
-  $('brushbar').hidden=!['brush','erase','lasso','wand','ellipse'].includes(m);
+  $('brushbar').hidden=!['brush','erase','lasso','wand','ellipse','material'].includes(m);
   $('selOp').hidden=!['lasso','wand','ellipse'].includes(m);
   $('shapeKind').hidden=m!=='ellipse';
   $('wandbar').hidden=m!=='wand';$('lassobar').hidden=m!=='lasso';
-  $('brushLabel').textContent=m==='erase'?'지우개 굵기':'붓 굵기';
-  $('brushLabel').hidden=$('brushInput').hidden=$('brushValue').hidden=!['brush','erase'].includes(m);
+  $('brushLabel').textContent=m==='erase'?'지우개 굵기':m==='material'?'재질 붓 굵기':'붓 굵기';
+  $('brushLabel').hidden=$('brushInput').hidden=$('brushValue').hidden=!['brush','erase','material'].includes(m);
+  if(m!=='material'&&$('materialPanel').open)$('materialPanel').open=false;// 다른 도구를 고르면 재질 칸을 접는다
   $('showZones').checked=m!=='play';
   paintTouchTest();refreshHistory();
   if(m==='play')setStatus('그림을 터치하면 설정한 반응을 확인할 수 있습니다.');
@@ -5013,7 +5027,7 @@ document.addEventListener('visibilitychange',()=>{
 
 applyPlayerVisibility();
 window.MotionPadDebug=Object.freeze({
-  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>sfxType==='file'&&sfxBlob?sfxBlob.size:0,layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
+  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
   maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,branchTip:z.branchTip,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
 });
 // 3-M 방향 다이얼: 바람·흐름 방향을 끌어서 돌린다. 값은 숨은 input(각도, 오른쪽 0° · 아래 90°)에 담겨 기존 연결을 그대로 쓴다.
@@ -5055,6 +5069,293 @@ function haptic(power=1){
  try{navigator.vibrate(Math.round(clamp(6+power*8,8,20)))}catch(_){}
 }
 $('quickDirection').addEventListener('change',e=>{const z=getSelected();if(z&&e.target.value==='spin'&&!z.tailCutout)setStatus('계속 돌기는 ‘빈자리 채우기’를 켠 영역에서 자연스럽습니다(1. 영역 ▸ 경계).')});
+/* 소리 상자·재질 지도 (12-10, 사용자 결정)
+   소리 상자: 직접 불러온 소리 파일을 여러 개(SOUND_MAX) 두고 이름을 붙인다. 소리를 고르는 칸마다 내장 소리와 함께 뜬다.
+   재질 지도: 그림 위에 보이지 않는 칠을 한 겹 둔다(TILE×TILE, 칸 값 = 재질 번호 slot, 0 = 없음). 재질마다 소리 하나.
+     터치하면 손가락 아래 재질의 소리가 난다(움직임 영역과 따로). 칠하지 않은 곳은 영역 소리 → 전체 소리 순으로 따른다.
+     칠은 '재질' 칸을 펼쳐 칠할 때만 보이고, 감상 화면·터치 파일·게임에서는 보이지 않는다.
+   착장 레이어에 재질을 통째로 줄 수 있다: 손가락 아래 맨 위에 보이는 레이어에 재질이 있으면 그것이 먼저다.
+   소리 고르는 순서: 손가락 아래 (레이어 재질 → 칠한 재질) → 영역 효과음 → 전체 효과음. */
+const SOUND_MAX=8,MAT_MAX=8;
+let mySounds=[];// {id:'my-xxxx',name,blob}
+const mySoundBuffers=new Map();// blob → AudioBuffer | null(푸는 중)
+let materials=[];// {slot:1~8,name(영문 ID),sfx(''=영역·전체 소리를 따름)}
+let matMap=null,matSel=0,matCanvas=null,matDirty=true,touchPick=null;
+const MAT_NAMES=['skin','cloth','hair','metal','leather','glass','wood','other'];
+
+// ── 소리 상자 ──
+function mySound(id){return mySounds.find(s=>s.id===id)||null}
+function isSoundId(id){return id==='off'||Object.hasOwn(builtinSfx64,id||'')||!!mySound(id)}
+function soundLabel(id){return mySound(id)?.name||SFX_LIST.find(t=>t.id===id)?.name||id}
+function newSoundId(){const used=new Set(mySounds.map(s=>s.id));let id;do{id='my-'+Array.from({length:4},()=>String.fromCharCode(97+Math.floor(Math.random()*26))).join('')}while(used.has(id));return id}
+function soundsForSave(){return mySounds.map(s=>({id:s.id,name:s.name,blob:s.blob}))}
+// 저장 파일(JSON)용: 소리 파일을 data URL로
+function soundsAsData(list=soundsForSave()){return Promise.all(list.map(async s=>({...s,blob:await toDataURL(s.blob)})))}
+function restoreSounds(list){
+ const out=[];
+ for(const s of Array.isArray(list)?list:[]){
+  if(out.length>=SOUND_MAX)break;
+  let blob=s?.blob;if(typeof blob==='string')blob=audioFromDataURL(blob);
+  if(!(blob instanceof Blob))continue;
+  const id=typeof s.id==='string'&&/^my-[a-z]{1,20}$/.test(s.id)&&!out.some(o=>o.id===s.id)?s.id:null;
+  out.push({id:id||'my-'+String.fromCharCode(97+out.length)+'z',name:String(s.name||'내 소리').slice(0,40),blob});
+ }
+ mySounds=out;paintSoundBox();warmMySounds();
+}
+// 예전 '불러온 효과음' 한 칸(sfxBlob)은 소리 상자로 옮긴다. 옮긴 소리의 id를 돌려준다.
+function adoptLegacySfx(){
+ if(!sfxBlob)return null;
+ let s=mySounds.find(v=>v.blob===sfxBlob);
+ if(!s&&mySounds.length<SOUND_MAX){s={id:newSoundId(),name:sfxName||'불러온 효과음',blob:sfxBlob};mySounds.push(s)}
+ sfxBlob=null;sfxName='';sfxBuffer=null;paintSoundBox();warmMySounds();
+ return s?.id||null;
+}
+function warmMySounds(){
+ if(!audioCtx)return;
+ for(const s of mySounds){
+  if(mySoundBuffers.has(s.blob))continue;
+  mySoundBuffers.set(s.blob,null);
+  s.blob.arrayBuffer().then(b=>audioCtx.decodeAudioData(b)).then(buf=>mySoundBuffers.set(s.blob,buf)).catch(e=>{mySoundBuffers.delete(s.blob);console.warn('내 소리',s.name,e)});
+ }
+}
+function playMySound(id,power){
+ const s=mySound(id);if(!s||!audioCtx)return;
+ const buf=mySoundBuffers.get(s.blob);if(!buf){warmMySounds();return}
+ const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buf;
+ gain.gain.value=Math.min(1,Number($('sfxVolume').value)/100*clamp(power,.3,1.7));
+ src.connect(gain);gain.connect(audioMaster);src.start(0,0,Math.min(buf.duration,4));
+}
+function playSoundId(id,power=1){
+ if(!id||id==='off')return;
+ try{ensureAudio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});if(mySound(id))playMySound(id,power);else playBuiltinSfx(id,power)}catch(e){console.warn('효과음 오류',e)}
+}
+// 소리 고르는 칸 채우기: first = 맨 앞 칸들([값,글]), 그 뒤 내장 소리 묶음, 내 소리 묶음
+function fillSoundSelect(s,first){
+ const v=s.value;s.replaceChildren();
+ for(const [val,text] of first){const o=document.createElement('option');o.value=val;o.textContent=text;s.append(o)}
+ const groups=new Map();
+ for(const t of SFX_LIST){if(!Object.hasOwn(builtinSfx64,t.id))continue;if(!groups.has(t.group)){const g=document.createElement('optgroup');g.label=t.group;groups.set(t.group,g);s.append(g)}const o=document.createElement('option');o.value=t.id;o.textContent=t.name;groups.get(t.group).append(o)}
+ if(mySounds.length){const g=document.createElement('optgroup');g.label='내 소리';for(const m of mySounds){const o=document.createElement('option');o.value=m.id;o.textContent=m.name;g.append(o)}s.append(g)}
+ s.value=v;if(s.value!==v&&s.options.length)s.value=first[0]?.[0]??s.options[0].value;
+}
+function paintSoundSelects(){
+ for(const id of ['sfxTypeInput','viewerEffects']){const s=$(id);fillSoundSelect(s,[['off','끄기']]);s.value=isSoundId(sfxType)?sfxType:SFX_DEFAULT}
+ const z=$('zoneSfxInput');fillSoundSelect(z,[['','전체 설정을 따름']]);const sel=getSelected();if(sel)z.value=sel.sfx&&isSoundId(sel.sfx)?sel.sfx:'';
+ paintMaterials();
+}
+function paintSoundBox(){
+ const box=$('soundList');if(!box)return;
+ $('soundCount').textContent=`${mySounds.length} / ${SOUND_MAX}개`;$('soundEmpty').hidden=mySounds.length>0;$('sfxFileBtn').disabled=mySounds.length>=SOUND_MAX;
+ box.replaceChildren(...mySounds.map(s=>{
+  const row=document.createElement('li');row.className='layerRow';
+  const name=document.createElement('input');name.type='text';name.className='layerId';name.value=s.name;name.maxLength=40;name.setAttribute('aria-label','소리 이름');
+  name.onchange=()=>{s.name=name.value.trim().slice(0,40)||s.name;name.value=s.name;paintSoundSelects();scheduleSave()};
+  const play=document.createElement('button');play.type='button';play.className='btn layerBtn';play.textContent='▶';play.title=play.ariaLabel=`‘${s.name}’ 들어 보기`;play.onclick=()=>{try{ensureAudio();warmMySounds();setTimeout(()=>playMySound(s.id,1),mySoundBuffers.get(s.blob)?0:250)}catch(_){}};
+  const del=document.createElement('button');del.type='button';del.className='btn layerBtn';del.textContent='삭제';del.title=del.ariaLabel=`‘${s.name}’ 빼기`;
+  del.onclick=async()=>{
+   const users=zones.filter(z=>z.sfx===s.id).length+materials.filter(m=>m.sfx===s.id).length+(sfxType===s.id?1:0);
+   if(!await askConfirm({title:'내 소리 빼기',message:`‘${s.name}’ 소리를 뺄까요?`+(users?` 이 소리를 쓰는 곳 ${users}곳은 기본 소리로 돌아갑니다.`:'')+' 되돌리기로 살릴 수 없습니다.',ok:'빼기'}))return;
+   mySounds=mySounds.filter(v=>v!==s);
+   for(const z of zones)if(z.sfx===s.id)z.sfx='';for(const m of materials)if(m.sfx===s.id)m.sfx='';
+   if(sfxType===s.id)sfxType=SFX_DEFAULT;
+   paintSoundBox();paintSoundSelects();scheduleSave();
+  };
+  const btns=document.createElement('span');btns.className='layerBtns';btns.append(play,del);
+  row.append(name,btns);return row;
+ }));
+}
+function addSoundFiles(files){
+ const errors=[];let added=null;
+ for(const f of files){
+  if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|ogg|webm)$/i.test(f.name)){errors.push(`‘${f.name}’은(는) 오디오 파일이 아닙니다.`);continue}
+  if(f.size>2*1024*1024){errors.push(`‘${f.name}’은(는) 2MB가 넘습니다. 짧은 소리만 쓸 수 있습니다.`);continue}
+  if(mySounds.length>=SOUND_MAX){errors.push(`내 소리는 ${SOUND_MAX}개까지입니다.`);break}
+  const s={id:newSoundId(),name:f.name.replace(/\.[^.]+$/,'').slice(0,40)||'내 소리',blob:f};mySounds.push(s);added=s;
+ }
+ if(added){
+  try{ensureAudio()}catch(_){}warmMySounds();paintSoundBox();paintSoundSelects();
+  // 처음 불러온 소리면 전체 효과음으로 바로 쓴다(3-M: 고르면 바로 반영)
+  if(mySounds.length===1){sfxType=added.id;$('sfxTypeInput').value=$('viewerEffects').value=sfxType}
+  scheduleSave();setStatus(`내 소리를 불러왔습니다: ${added.name}`+(mySounds.length>1?' · 소리 고르는 칸의 ‘내 소리’에서 고를 수 있습니다':''));
+ }
+ if(errors.length)showNotice('내 소리',errors.join('\n'));
+}
+
+// ── 재질 지도 ──
+function matInfo(slot){return materials.find(m=>m.slot===slot)||null}
+function encodeRuns(map){
+ const out=[];let v=map[0],n=0;
+ for(let i=0;i<map.length;i++){if(map[i]===v)n++;else{out.push(v,n);v=map[i];n=1}}
+ out.push(v,n);return out;
+}
+function decodeRuns(runs,ok=()=>true){
+ const map=new Uint8Array(TILE*TILE);let p=0;
+ for(let i=0;i+1<runs.length&&p<map.length;i+=2){const v=runs[i],n=Math.max(0,Math.min(map.length-p,Math.round(runs[i+1])||0));if(v>0&&ok(v))map.fill(v,p,p+n);p+=n}
+ return map;
+}
+function matRuns(){return matMap?encodeRuns(matMap):[]}
+function materialsState(){return {list:materials.map(m=>({...m})),runs:materials.length?matRuns():[]}}
+function restoreMaterials(d){
+ const list=[];
+ for(const m of Array.isArray(d?.list)?d.list:[]){
+  const slot=Math.round(Number(m?.slot));if(!(slot>=1&&slot<=MAT_MAX)||list.some(o=>o.slot===slot))continue;
+  list.push({slot,name:layerId(m.name,'mat'+slot),sfx:typeof m.sfx==='string'&&/^[a-z-]{1,24}$/.test(m.sfx)?m.sfx:''});
+  if(list.length>=MAT_MAX)break;
+ }
+ materials=list;matMap=null;
+ const runs=Array.isArray(d?.runs)?d.runs:[];
+ if(runs.length&&list.length)matMap=decodeRuns(runs,v=>list.some(m=>m.slot===v));
+ if(!matInfo(matSel))matSel=materials[0]?.slot||0;
+ matDirty=true;paintMaterials();
+}
+// 그림을 잘라 내면 지도도 같은 틀로 옮긴다(crop.js cropExtra)
+function cropMaterials(d,c){
+ if(!Array.isArray(d?.runs)||!d.runs.length)return d;
+ const src=decodeRuns(d.runs),out=new Uint8Array(TILE*TILE);
+ for(let j=0;j<TILE;j++){const sy=Math.floor((c.y+(j+.5)/TILE*c.h)*TILE);if(sy<0||sy>=TILE)continue;
+  for(let i=0;i<TILE;i++){const sx=Math.floor((c.x+(i+.5)/TILE*c.w)*TILE);if(sx>=0&&sx<TILE)out[j*TILE+i]=src[sy*TILE+sx]}}
+ return {list:d.list,runs:encodeRuns(out)};
+}
+function markMat(){matDirty=true;drawOverlay()}
+function matPaintable(){if(!materials.length){setStatus('먼저 ‘재질 추가’로 재질을 만들어 주세요.');return false}if(!matMap)matMap=new Uint8Array(TILE*TILE);return true}
+function matTool(){return document.querySelector('input[name="matTool"]:checked')?.value||'paint'}
+// 붓 굵기는 영역 붓과 같은 기준(짧은 변의 비율)
+function matStamp(x,y,v){
+ const W=sourceSize.w||1,H=sourceSize.h||1,r=brushSize/200*Math.min(W,H),rx=Math.max(.6,r/W*TILE),ry=Math.max(.6,r/H*TILE),cx=x*TILE,cy=y*TILE;
+ for(let j=Math.max(0,Math.floor(cy-ry));j<=Math.min(TILE-1,Math.ceil(cy+ry));j++)for(let i=Math.max(0,Math.floor(cx-rx));i<=Math.min(TILE-1,Math.ceil(cx+rx));i++){
+  const dx=(i+.5-cx)/rx,dy=(j+.5-cy)/ry;if(dx*dx+dy*dy<=1)matMap[j*TILE+i]=v}
+}
+function matStroke(a,b,v){
+ const W=sourceSize.w||1,H=sourceSize.h||1,r=Math.max(.6,brushSize/200*Math.min(W,H)/Math.max(W,H)*TILE);
+ const n=Math.max(1,Math.ceil(Math.hypot((b.x-a.x)*TILE,(b.y-a.y)*TILE)/Math.max(.5,r*.4)));
+ for(let k=1;k<=n;k++)matStamp(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n,v);
+}
+// 색으로 채우기: 누른 곳과 비슷한 색으로 이어진 곳을 한 번에(투명한 곳은 넘지 않는다)
+function matFill(p){
+ if(!imagePixels)computeEdge();if(!imagePixels)return 0;
+ const sx=Math.min(TILE-1,Math.floor(p.x*TILE)),sy=Math.min(TILE-1,Math.floor(p.y*TILE)),s=(sy*TILE+sx)*4,P=imagePixels;
+ if(P[s+3]<16){setStatus('비어 있는(투명한) 곳입니다. 그림 위를 눌러 주세요.');return 0}
+ const tol=Number($('matTolerance').value),r=P[s],g=P[s+1],b=P[s+2],seen=new Uint8Array(TILE*TILE),stack=[sy*TILE+sx];seen[stack[0]]=1;let n=0;
+ while(stack.length){const i=stack.pop(),k=i*4;matMap[i]=matSel;n++;const x=i%TILE,y=(i-x)/TILE;
+  for(const j of [x>0?i-1:-1,x<TILE-1?i+1:-1,y>0?i-TILE:-1,y<TILE-1?i+TILE:-1]){if(j<0||seen[j])continue;seen[j]=1;const q=j*4;
+   if(P[q+3]>=16&&Math.max(Math.abs(P[q]-r),Math.abs(P[q+1]-g),Math.abs(P[q+2]-b))<=tol)stack.push(j)}}
+ return n;
+}
+// pointer.js가 부른다(재질 도구)
+function matPointerDown(p){
+ if(!matPaintable())return null;
+ const tool=matTool();
+ if(tool==='fill'){remember();const n=matFill(p);if(n){markMat();scheduleSave();setStatus(`‘${matInfo(matSel)?.name}’ 재질로 채웠습니다. 넓거나 좁으면 ‘채우기 범위’를 바꿔 다시 누르세요.`)}return null}
+ remember();const v=tool==='erase'?0:matSel;matStamp(p.x,p.y,v);markMat();
+ return {type:'matPaint',v,last:p};
+}
+function matPointerMove(g,p){matStroke(g.last,p,g.v);g.last=p;markMat()}
+// 편집 화면 위에 칠 보이기(재질 도구일 때만)
+function drawMaterialOverlay(ctx,w,h){
+ if(mode!=='material'||!matMap)return;
+ if(!CV.matRGB)matDirty=true;
+ if(matDirty||!matCanvas){
+  matCanvas=matCanvas||document.createElement('canvas');matCanvas.width=matCanvas.height=TILE;
+  const g=matCanvas.getContext('2d'),im=g.createImageData(TILE,TILE),cols=matColors();
+  for(let i=0;i<matMap.length;i++){const v=matMap[i];if(!v)continue;const c=cols[(v-1)%cols.length],k=i*4;im.data[k]=c[0];im.data[k+1]=c[1];im.data[k+2]=c[2];im.data[k+3]=120}
+  g.putImageData(im,0,0);matDirty=false;
+ }
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(matCanvas,0,0,w,h);ctx.restore();
+}
+function matColors(){
+ if(!CV.matRGB){const c=document.createElement('canvas').getContext('2d');CV.matRGB=(CV.mat||'#f77').split(',').map(s=>{c.fillStyle=s.trim();c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data]})}
+ return CV.matRGB;
+}
+function matCss(slot){const c=matColors()[(slot-1)%matColors().length];return `rgb(${c[0]},${c[1]},${c[2]})`}
+
+// ── 손가락 아래 무엇이 있나: 맨 위에 보이는 레이어, 재질 ──
+const layerAlpha=new Map();// 레이어 key → {sig,data(TILE×TILE 불투명 여부)}
+function noteLayerAlpha(l,im){
+ const sig=[l.x,l.y,l.w,l.h].join();if(layerAlpha.get(l.key)?.sig===sig)return;
+ const c=document.createElement('canvas');c.width=c.height=TILE;const g=c.getContext('2d',{willReadFrequently:true});
+ g.drawImage(im,l.x*TILE,l.y*TILE,l.w*TILE,l.h*TILE);
+ const d=g.getImageData(0,0,TILE,TILE).data,a=new Uint8Array(TILE*TILE);for(let i=0;i<a.length;i++)a[i]=d[i*4+3]>40?1:0;
+ layerAlpha.set(l.key,{sig,data:a});
+}
+function pickAt(x,y){
+ const i=Math.min(TILE-1,Math.max(0,Math.floor(y*TILE)))*TILE+Math.min(TILE-1,Math.max(0,Math.floor(x*TILE)));
+ let layer=null;
+ for(let k=outfitLayers.length-1;k>=0;k--){const l=outfitLayers[k];if(!l.visible)continue;const a=layerAlpha.get(l.key);if(a?.sig===[l.x,l.y,l.w,l.h].join()&&a.data[i]){layer=l;break}}
+ let mat=layer?.material?matInfo(layer.material):null;
+ if(!mat&&matMap&&matMap[i])mat=matInfo(matMap[i]);
+ return {layer,mat};
+}
+// 이 터치에 낼 소리
+function soundFor(z){
+ const m=z?.id?touchPick?.mat:null;
+ if(m?.sfx&&isSoundId(m.sfx))return m.sfx;
+ if(z?.sfx&&isSoundId(z.sfx))return z.sfx;
+ return sfxType;
+}
+// 터치 파일(레이어를 합친 그림)용: 보이는 레이어의 재질을 칠에 구워 넣는다
+function bakedMaterials(){
+ const d=materialsState();
+ const withMat=outfitLayers.filter(l=>l.visible&&l.material&&matInfo(l.material)&&layerAlpha.get(l.key)?.data);
+ if(!withMat.length)return d;
+ const save=matMap;matMap=new Uint8Array(TILE*TILE);if(save)matMap.set(save);
+ for(const l of withMat){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])matMap[i]=l.material}
+ const runs=matRuns();matMap=save;return {list:d.list,runs};
+}
+
+// ── 재질 칸(1. 영역 ▸ 재질 · 터치 소리) ──
+function paintMaterials(){
+ const box=$('matList');if(!box)return;
+ $('materialCount').textContent=materials.length?`${materials.length}개`:'';
+ $('matAdd').disabled=materials.length>=MAT_MAX;$('matEmpty').hidden=materials.length>0;
+ $('matTolRow').hidden=matTool()!=='fill';
+ box.replaceChildren(...materials.map(m=>{
+  const row=document.createElement('li');row.className='layerRow matRow';row.setAttribute('aria-selected',String(m.slot===matSel));
+  const pick=document.createElement('button');pick.type='button';pick.className='matSwatch';pick.style.background=matCss(m.slot);pick.title=pick.ariaLabel=`‘${m.name}’ 재질로 칠하기`;
+  pick.onclick=()=>{matSel=m.slot;if(matTool()==='erase')document.querySelector('input[name="matTool"][value="paint"]').checked=true;enterMaterialMode();paintMaterials()};
+  const name=document.createElement('input');name.type='text';name.className='layerId';name.value=m.name;name.spellcheck=false;name.setAttribute('aria-label','재질 ID(영문, 게임에 알려 주는 이름)');
+  name.onchange=()=>{const v=layerId(name.value,m.name);if(materials.some(o=>o!==m&&o.name===v)||v===m.name){name.value=m.name;return}remember();m.name=v;scheduleSave();paintMaterials();paintLayers()};
+  const snd=document.createElement('select');snd.className='matSfx';snd.setAttribute('aria-label',`‘${m.name}’ 소리`);
+  fillSoundSelect(snd,[['','영역 소리를 따름']]);snd.value=m.sfx&&isSoundId(m.sfx)?m.sfx:'';
+  snd.onchange=()=>{remember();m.sfx=snd.value;scheduleSave();playSoundId(m.sfx||sfxType)};
+  const del=document.createElement('button');del.type='button';del.className='btn layerBtn';del.textContent='×';del.title=del.ariaLabel=`‘${m.name}’ 재질 삭제`;
+  del.onclick=async()=>{
+   if(!await askConfirm({title:'재질 삭제',message:`‘${m.name}’ 재질과 그 칠을 지울까요? 되돌리기로 살릴 수 있습니다.`,ok:'삭제'}))return;
+   remember();materials=materials.filter(o=>o!==m);if(matMap)for(let i=0;i<matMap.length;i++)if(matMap[i]===m.slot)matMap[i]=0;
+   for(const l of outfitLayers)if(l.material===m.slot)l.material=0;
+   if(matSel===m.slot)matSel=materials[0]?.slot||0;
+   markMat();scheduleSave();paintMaterials();paintLayers();
+  };
+  const btns=document.createElement('span');btns.className='layerBtns';btns.append(del);
+  row.append(pick,name,snd,btns);return row;
+ }));
+}
+function enterMaterialMode(){if(ready&&!viewerOpen&&mode!=='material')setMode('material');else drawOverlay()}
+$('matAdd').onclick=()=>{
+ if(materials.length>=MAT_MAX)return;
+ let slot=1;while(materials.some(m=>m.slot===slot))slot++;
+ const name=MAT_NAMES.find(n=>!materials.some(m=>m.name===n))||'mat'+slot;
+ remember();materials.push({slot,name,sfx:''});matSel=slot;
+ document.querySelector('input[name="matTool"][value="paint"]').checked=true;
+ scheduleSave();paintMaterials();paintLayers();enterMaterialMode();
+ setStatus(`‘${name}’ 재질을 만들었습니다. 이름(영문)과 소리를 고른 뒤 그림에 칠하세요. ‘색으로 채우기’를 쓰면 한 번에 칠할 수 있습니다.`);
+};
+for(const r of document.querySelectorAll('input[name="matTool"]'))r.onchange=()=>{paintMaterials();enterMaterialMode();
+ setStatus({paint:'재질 칠하기: 고른 재질로 그림을 칠하세요. 붓 굵기는 위 막대로 바꿉니다.',fill:'색으로 채우기: 누른 곳과 비슷한 색으로 이어진 곳을 한 번에 칠합니다.',erase:'재질 지우기: 칠을 지울 곳을 문지르세요.'}[matTool()])};
+$('matTolerance').oninput=e=>{$('matTolValue').textContent=e.target.value};
+$('matClear').onclick=async()=>{
+ if(!matMap||!matMap.some(v=>v))return setStatus('지울 칠이 없습니다.');
+ if(!await askConfirm({title:'칠 모두 지우기',message:'재질 칠을 모두 지울까요? 재질 목록은 그대로 둡니다. 되돌리기로 살릴 수 있습니다.',ok:'지우기'}))return;
+ remember();matMap=null;markMat();scheduleSave();setStatus('재질 칠을 모두 지웠습니다.');
+};
+// 재질 칸을 펼치면 재질 도구, 접으면 하던 도구로(3-M)
+$('materialPanel').addEventListener('toggle',()=>{
+ if(!ready||viewerOpen)return;
+ if($('materialPanel').open){paintMaterials();setMode('material');if(!materials.length)setStatus('재질: ‘재질 추가’를 누른 뒤 옷·맨살처럼 소리가 다른 곳을 칠하세요.')}
+ else if(mode==='material')setMode(lastEditTool);
+});
+$('sfxFileBtn').onclick=()=>$('sfxFile').click();
+$('sfxFile').onchange=e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)addSoundFiles(files)};
+paintSoundBox();
 const blinkDialog=$('blinkDialog'),blinkPreview=$('blinkPreview');
 const blinkView=blinkPreview.getContext('2d');
 let blinkPoints=[],blinkPatch=null,blinkFrame=0;
@@ -6718,6 +7019,7 @@ function cropExtra(extra,c,rUnit){
   if(f.mouth)f.mouth={l:pt(f.mouth.l),r:pt(f.mouth.r),c:pt(f.mouth.c)};
   f.brows=(f.brows||[]).map(l=>l.map(pt));f.ears=(f.ears||[]).map(l=>l.map(pt));
  }
+ if(e.materials)e.materials=cropMaterials(e.materials,c);// 12-10 재질 칠도 같은 틀로
  for(const l of e.layers||[]){l.x=(l.x-c.x)/c.w;l.y=(l.y-c.y)/c.h;l.w/=c.w;l.h/=c.h}
  return e;
 }
@@ -7112,16 +7414,17 @@ async function gameLoadScene(m,origin){
  try{
   if(data?.format!=='motionpad-project'||![1,2,3].includes(data.version)||!Array.isArray(data.zones))throw Error('MotionPad 장면(프로젝트 파일) 형식이 아닙니다');
   if(data.zones.length>LIMIT)throw Error(`영역은 최대 ${LIMIT}개입니다`);
-  let image,layers,sfx=null;
+  let image,layers,sounds,sfx=null;
   try{
    image=await gameFetchBlob(data.image,base);
    if(typeof data.sfx==='string')sfx=await gameFetchAudio(data.sfx,base);
    layers=await Promise.all((data.extra?.layers||[]).map(async l=>({...l,blob:await gameFetchBlob(l.blob,base)})));
+   sounds=await Promise.all((Array.isArray(data.extra?.sounds)?data.extra.sounds:[]).map(async s=>({...s,blob:typeof s?.blob==='string'?await gameFetchAudio(s.blob,base):null})));
   }catch(e){gameError('load',e.message||e,m.seq,origin);return}
   if(endLayerFade)endLayerFade();
   gameZoneOff.clear();gameIdle=null;gameFaceTemp=null;for(const f of gameFx)for(const k of Object.keys(f))delete f[k];
   hitSpots=[];hitCracks=[];
-  const extra={...(data.extra||{}),layers:layers.map(l=>({...l,visible:l.initial!==false}))};// 게임 시작 상태 = 처음 표시
+  const extra={...(data.extra||{}),sounds,layers:layers.map(l=>({...l,visible:l.initial!==false}))};// 게임 시작 상태 = 처음 표시
   await restoreProjectObject({image,zones:data.zones,audio:null,audioName:'',sfx,sfxName:sfx?String(data.sfxName||''):'',extra});
   if(!gl)throw Object.assign(Error('WebGL을 쓸 수 없습니다'),{code:'webgl'});
   gameSceneId=m.sceneId??data.sceneId??null;
@@ -7218,7 +7521,8 @@ const gameTouchLog=new Map();// zone 이름 → 최근 3초 터치 시각
 function gameTouch(z,kind,power,duration){
  if(!gamePlayer||!gameReady||!z)return;
  const now=performance.now()/1000,list=(gameTouchLog.get(z.name)||[]).filter(t=>now-t<3);list.push(now);gameTouchLog.set(z.name,list);
- gamePost({type:'mp:touch',zone:z.name,kind,power:Math.round(clamp(power,0,1)*1000)/1000,duration:Math.round(Math.max(0,duration)*1000)/1000,count:list.length});
+ gamePost({type:'mp:touch',zone:z.name,kind,power:Math.round(clamp(power,0,1)*1000)/1000,duration:Math.round(Math.max(0,duration)*1000)/1000,count:list.length,
+  ...(touchPick?.mat?{material:touchPick.mat.name}:{}),...(touchPick?.layer?{layer:touchPick.layer.id}:{})});// 12-10 제안(tw-game #7): 손가락 아래 재질·레이어
  if(list.length>5)gamePost({type:'mp:combo',zone:z.name,count:list.length});// 3초 안 5번 초과
 }
 

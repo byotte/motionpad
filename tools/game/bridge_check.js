@@ -40,7 +40,7 @@ cp.execFileSync('python3', ['-I', '-c', `
 import sys,wave,struct,math
 w=wave.open(sys.argv[1],'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050)
 w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i/6))) for i in range(2205)));w.close()`, HIT]);
-fs.writeFileSync(path.join(OUT, 'sfx.scene.json'), JSON.stringify({ ...scene, sceneId: 'sfx', sfx: 'data:audio/wav;base64,' + fs.readFileSync(HIT).toString('base64'), sfxName: 'hit.wav', extra: { ...scene.extra, sfxType: 'file' } }));
+fs.writeFileSync(path.join(OUT, 'sfx.scene.json'), JSON.stringify({ ...scene, sceneId: 'sfx', sfx: 'data:audio/wav;base64,' + fs.readFileSync(HIT).toString('base64'), sfxName: 'hit.wav', extra: { ...scene.extra, sfxType: 'file', materials: { list: [{ slot: 1, name: 'skin', sfx: '' }, { slot: 2, name: 'cloth', sfx: 'wood' }], runs: [1, 384 * 384] }, layers: scene.extra.layers.map(l => l.id === 'coat' ? { ...l, material: 2 } : l) } }));
 // 부모 페이지(게임 흉내): 받은 알림을 쌓고 send()로 명령을 보낸다
 fs.writeFileSync(path.join(OUT, 'parent.html'), `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#2a6">
 <iframe id="mp" style="width:360px;height:480px;border:0;background:transparent"></iframe>
@@ -169,6 +169,12 @@ const report = (id, ok, info) => { results.push({ id, ok }); console.log((ok ? '
   const r10 = await waitMsg("m=>m.type==='mp:ready'&&m.seq===40");
   const sfxSize = await fr.evaluate(() => window.MotionPadDebug.dev.sfxFile());
   report('sfx-file', r10 && sfxSize === fs.statSync(HIT).size, `효과음 파일 ${sfxSize}바이트`);
+
+  // 11. 터치 알림에 손가락 아래 재질·레이어(tw-game #7 제안): 머리 = 칠한 skin, 옷 = coat 레이어의 cloth
+  await page.waitForTimeout(300); await clear();
+  await page.mouse.click(...at(.5, .25)); await page.waitForTimeout(150); await page.mouse.click(...at(.375, .6)); await page.waitForTimeout(150);
+  const tt = (await msgs()).filter(m => m.type === 'mp:touch');
+  report('touch-material', tt.length === 2 && tt[0].material === 'skin' && !tt[0].layer && tt[1].material === 'cloth' && tt[1].layer === 'coat', JSON.stringify(tt));
 
   console.log(errors.length ? '페이지 오류: ' + errors.join(' | ') : '페이지 오류 없음');
   await browser.close(); server.close();
