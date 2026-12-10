@@ -30,7 +30,7 @@ function faceTailProgram(){
 function isFaceProgram(){return !!program&&(program===programFace||program===programFaceTail)}
 function setupGL(){
   try{
-    gl=view.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'default'});
+    gl=view.getContext('webgl',{alpha:transparentOut,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true,powerPreference:'default'});
     if(!gl)throw Error('WebGL을 사용할 수 없습니다.');
     view.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!gl)return;gl=null;program=null;meshVBO=meshIBO=null;const fresh=document.createElement('canvas');fresh.id='view';view.replaceWith(fresh);view=fresh;draw2d=view.getContext('2d');fit();setStatus('그래픽 연결이 끊겨 기본 렌더링으로 전환했습니다.');},{once:true});
     // 셰이더 두 벌: 기본판(얼굴·맞은 자리 없음)과 얼굴판(FACE). 얼굴판은 쓰는 동안만 쓴다. 얼굴판만 실패하면 그 기능만 빠진다(faceSupported=false).
@@ -40,7 +40,7 @@ function setupGL(){
     const locate=pr=>{const L=n=>gl.getUniformLocation(pr,n);gl.useProgram(pr);
      const u={aspect:L('u_aspect'),pull:L('u_pull[0]'),zone:L('u_zone[0]'),motion:L('u_motion[0]'),fx:L('u_fx[0]'),tap:L('u_tap[0]'),pivot:L('u_pivot[0]'),flow:L('u_flow[0]'),spine:L('u_spine[0]'),spinemotion:L('u_spinemotion[0]'),chainMid:L('u_chainMid[0]'),branchLine:L('u_branchLine[0]'),branchMotion:L('u_branchMotion[0]'),pivotExtra:L('u_pivotExtra[0]'),baseExclude:L('u_baseExclude'),tailCutout:L('u_tailCutout'),time:L('u_time'),count:L('u_count'),ambient:L('u_ambient'),bodyCenter:L('u_bodyCenter'),
       faceRect:L('u_faceRect[0]'),faceStyle:L('u_faceStyle[0]'),hitMark:L('u_hitMark[0]'),imgSize:L('u_imgSize'),hitCount:L('u_hitCount'),faceCount:L('u_faceCount')};
-     for(const [n,unit] of [['u_tex',0],['u_mask',1],['u_baseMask',2],['u_background',3],['u_tailOriginal',4],['u_tailMask',5],['u_dist',6],['u_face',7]])gl.uniform1i(L(n),unit);
+     gl.uniform1f(L('u_premul'),transparentOut?1:0);for(const [n,unit] of [['u_tex',0],['u_mask',1],['u_baseMask',2],['u_background',3],['u_tailOriginal',4],['u_tailMask',5],['u_dist',6],['u_face',7]])gl.uniform1i(L(n),unit);
      return u};
     programBase=link(FRAG);uniBase=locate(programBase);
     programFaceTail=uniFaceTail=null;faceTailFailed=false;glLinkLocate=src=>{const pr=link(src);return {pr,u:locate(pr)}};

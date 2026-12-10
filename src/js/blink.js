@@ -55,7 +55,7 @@ function drawBlinkLayer(g,patch){
 }
 function uploadBlinkTexture(unit,texture,source){
  gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,texture);
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,transparentOut);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
 }
 function updateBlinkScene(){
  // 2-A: 간격(초)마다 한 번. 적용 직후 1초 뒤 첫 깜빡임(기본 4.5초일 때 이전과 같다)

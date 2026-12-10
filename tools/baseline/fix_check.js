@@ -152,6 +152,33 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
+  // 투명 배경 출력(게임판 단계 D, 주소 ?transparent=1): 투명 원화의 바깥은 화면에서도 투명, 몸은 불투명, 옷 레이어 페이드 중간은 반투명, 빈자리 채우기 영역이 있어도 바깥은 투명
+  async alpha(browser) {
+    const BASE = path.join(OUT, 'air-base.png'), CLOTH = path.join(OUT, 'air-cloth.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((230,200,180,255),(300,200,500,900));b.save(sys.argv[1])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,750));c.save(sys.argv[2])`, BASE, CLOTH]);
+    const page = await newPage(browser), log = [];
+    await page.goto('file://' + TARGET + '?transparent=1');
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', x: .5, y: .3, rx: .1, ry: .08, strength: 30, tailCutout: true })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'alpha');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(600);
+    await page.click('#layerDialog .dlgX'); await rafs(page, 6);
+    const view = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0);
+      return [...g.getImageData(Math.round(x * (v.width - 1)), Math.round(y * (v.height - 1)), 1, 1).data]; }, [x, y]);
+    const out = await view(.08, .1), body = await view(.5, .45), cloth = await view(.25, .62), nearTail = await view(.3, .3);
+    const id = (await page.evaluate(() => window.MotionPadDebug.dev.layers()))[0].id;
+    await page.evaluate(id => { window.__f = window.MotionPadDebug.dev.transition([{ id, visible: false }], 'fade', 3000); }, id);
+    await page.waitForFunction(() => window.MotionPadDebug.dev.fading()); await page.waitForTimeout(1500); const mid = await view(.25, .62);
+    await page.evaluate(() => window.__f); await rafs(page, 4); const gone = await view(.25, .62);
+    log.push(`바깥 ${out} · 몸 ${body} · 옷 ${cloth} · 빈자리 영역 옆 ${nearTail} · 페이드 중 ${mid} · 끝 ${gone}`);
+    const ok = out[3] === 0 && body[3] === 255 && Math.abs(body[0] - 230) < 6 && cloth[3] === 255 && Math.abs(cloth[2] - 200) < 6 && nearTail[3] < 8 && mid[3] > 20 && mid[3] < 235 && Math.abs(mid[2] - 200) < 12 && gone[3] === 0 && !page.errors.length;
+    report('alpha', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 그림 크기·자르기 창: 크기 바꾸기 50% → 되돌리기 → 다시 실행, 잘라내기 60%·위 가운데 기준 → 되돌리면 영역·크기 그대로 돌아옴
   async sz(browser) {
     const page = await newPage(browser), log = [];

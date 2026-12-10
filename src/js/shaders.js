@@ -27,6 +27,7 @@ uniform sampler2D u_baseMask;
 uniform sampler2D u_background;
 uniform vec4 u_tailCutout;
 uniform sampler2D u_tailOriginal,u_tailMask,u_dist;
+uniform float u_premul;
 // 얼굴·맞은 자리(FACE 판): 쓰는 동안만 이 판으로 그린다. 꺼져 있어도 셰이더에 있는 것만으로 느려지고, 저사양 기기에서는 이 판만 실패할 수 있어서다.
 #ifdef FACE
 uniform sampler2D u_face;
@@ -125,6 +126,8 @@ vec4 tailLayer(vec4 color,vec2 source,int k,float light){
 #endif
  float alpha=inside*ch*foreground.a;
  float outAlpha=alpha+color.a*(1.0-alpha);
+ // 투명 출력(단계 D)은 색이 이미 알파를 곱한 값이라 '위에 얹기'도 곱한 값끼리
+ if(u_premul>.5)return vec4(foreground.rgb*light*inside*ch+color.rgb*(1.0-alpha),outAlpha);
  vec3 rgb=(foreground.rgb*light*alpha+color.rgb*color.a*(1.0-alpha))/max(outAlpha,.00001);
  return vec4(rgb,outAlpha);
 }
