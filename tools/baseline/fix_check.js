@@ -42,6 +42,49 @@ const results = [];
 const report = (id, ok, info) => { results.push({ id, ok }); console.log((ok ? '통과' : '실패'), id, info || ''); };
 const tests = {
 
+  // 착장 레이어(게임판 단계 A): 투명 PNG를 넣으면 바깥을 잘라 위치만 기억 · 그림에 합쳐짐 · 숨기기·되돌리기 · 프로젝트 파일 판 3 왕복 · 잘라내기에서 위치 따라감 · 옛 파일은 레이어 없음
+  async ly(browser) {
+    const LAYER = path.join(OUT, 'layer800.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+im=Image.new("RGBA",(800,1000),(0,0,0,0))
+im.paste((255,0,255,255),(200,500,400,700))
+im.save(sys.argv[1])`, LAYER]);
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(FIXTURE), [Object.assign({}, ZONE, { id: 'a' })], {}), 'ly');
+    const px = (x, y) => page.evaluate(([x, y]) => window.MotionPadDebug.dev.pixel(x, y), [x, y]);
+    const L = () => page.evaluate(() => window.MotionPadDebug.dev.layers());
+    const magenta = p => p && p[0] > 240 && p[1] < 15 && p[2] > 240;
+    const before = await px(.375, .6);
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', LAYER);
+    await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await rafs(page, 4);
+    const l0 = (await L())[0], rectOk = Math.abs(l0.x - .25) < .01 && Math.abs(l0.y - .5) < .01 && Math.abs(l0.w - .25) < .01 && Math.abs(l0.h - .2) < .01;
+    const on = await px(.375, .6), outside = await px(.1, .1);
+    log.push(`상자 ${[l0.x, l0.y, l0.w, l0.h].map(v => v.toFixed(3))} id ${l0.id} 처음 ${l0.initial}`);
+    // 숨기기 → 원래 그림, 되돌리기 → 다시 보임
+    await page.click('#layerList input[type=checkbox]'); await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await rafs(page, 6);
+    await page.waitForTimeout(300); const hidden = await px(.375, .6);
+    await page.click('#layerDialog .dlgX'); await page.click('#undoBtn'); await page.waitForFunction(() => window.MotionPadDebug.dev.layers()[0]?.visible); await page.waitForTimeout(300);
+    const back = await px(.375, .6);
+    // 프로젝트 파일 저장 → 판 3, 레이어 든 채로 다시 열기
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('backupBtn').click())]);
+    const saved = path.join(OUT, 'ly-saved.motionpad.json'); await dl.saveAs(saved);
+    const sd = JSON.parse(fs.readFileSync(saved, 'utf8')), fileOk = sd.version === 3 && sd.extra.layers.length === 1 && /^data:image\/png/.test(sd.extra.layers[0].blob);
+    await openProject(page, project(dataURL(FIXTURE), [], {}), 'ly-old'); const oldNone = (await L()).length === 0 && !magenta(await px(.375, .6));
+    await page.setInputFiles('#backupFile', saved); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(300);
+    const reopened = await px(.375, .6);
+    // 잘라내기: 왼쪽 위 60%만 남기면 레이어 가운데(.375,.6)는 (.625,1.0)이 아니라 → 새 그림 기준 (.375/.6, .6/.6)=(.625,1) 경계라 위쪽 점(.3,.55)을 본다
+    await page.evaluate(() => window.MotionPadDebug.dev.crop(0, 0, .6, .6)); await page.waitForTimeout(800); await rafs(page, 4);
+    const cropped = await px(.3 / .6, .55 / .6), l1 = (await L())[0];
+    log.push(`자른 뒤 상자 ${[l1.x, l1.y, l1.w, l1.h].map(v => v.toFixed(3))}`);
+    const ok = rectOk && magenta(on) && !magenta(outside) && !magenta(hidden) && hidden.join() === before.join() && magenta(back) && fileOk && oldNone && magenta(reopened) && magenta(cropped) && Math.abs(l1.x - .25 / .6) < .01 && !page.errors.length;
+    log.push(`보임 ${on} 숨김 ${hidden} 되돌림 ${back} 파일판3 ${fileOk} 옛파일 ${oldNone} 다시열기 ${reopened} 자른뒤 ${cropped}`);
+    report('ly', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 그림 크기·자르기 창: 크기 바꾸기 50% → 되돌리기 → 다시 실행, 잘라내기 60%·위 가운데 기준 → 되돌리면 영역·크기 그대로 돌아옴
   async sz(browser) {
     const page = await newPage(browser), log = [];

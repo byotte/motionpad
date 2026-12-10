@@ -40,7 +40,7 @@ async function enterHiRes(needLong){
  const want=hiResWant(needLong);if(!want)return null;
  const src=await loadImage(imgBlob),s=want/Math.max(src.naturalWidth,src.naturalHeight);
  const hi=document.createElement('canvas');hi.width=Math.max(1,Math.round(src.naturalWidth*s));hi.height=Math.max(1,Math.round(src.naturalHeight*s));
- hi.getContext('2d').drawImage(src,0,0,hi.width,hi.height);
+ {const g=hi.getContext('2d');g.drawImage(src,0,0,hi.width,hi.height);await drawOutfitLayers(g,hi.width,hi.height)}
  // 무거운 합성 사이사이 한 프레임씩 쉬어 화면(준비 안내)이 굳지 않게 한다. 그래픽 카드에 올리는 것은 끝에 한꺼번에.
  const tp=tailPlate,bgPlate=tailBasePlate||backgroundPlate;await waitFrames(1);
  const body=tp?hiPlate(tp,hi):hi;if(tp&&bgPlate)await waitFrames(1);

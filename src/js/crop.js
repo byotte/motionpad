@@ -29,7 +29,7 @@ async function commitImage(blob,makeZones,makeExtra){
  const extraNow=extraState();
  await replaceImage(blob,++imageVersionCount);
  if(makeZones){zones=makeZones();normalizeBaseOrder();if(!getSelected())selected=zones[0]?.id||null}
- if(makeExtra)restoreExtra(makeExtra(extraNow));
+ if(makeExtra){restoreExtra(makeExtra(extraNow));if(outfitLayers.length)await replaceImage(imgBlob,imageVersion)}
  const cut=pruneImageVersions();markMask();updateUI();scheduleSave();
  return cut?` · 그림을 바꾼 작업은 최근 ${IMAGE_KEEP-1}번까지만 되돌릴 수 있습니다`:'';
 }
@@ -94,6 +94,7 @@ function cropExtra(extra,c,rUnit){
   if(f.mouth)f.mouth={l:pt(f.mouth.l),r:pt(f.mouth.r),c:pt(f.mouth.c)};
   f.brows=(f.brows||[]).map(l=>l.map(pt));f.ears=(f.ears||[]).map(l=>l.map(pt));
  }
+ for(const l of e.layers||[]){l.x=(l.x-c.x)/c.w;l.y=(l.y-c.y)/c.h;l.w/=c.w;l.h/=c.h}
  return e;
 }
 async function applyCrop(c){

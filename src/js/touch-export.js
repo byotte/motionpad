@@ -57,7 +57,7 @@ $('touchExportBtn').onclick=async()=>{
   const p=await touchPlan(),withMusic=$('touchMusic').checked&&!!p.music;
   const shell=await gunzipText(TOUCH_SHELL);
   const project={format:'motionpad-project',version:2,zones:zones.map(clean),
-   extra:{...extraState(),projectName,track:withMusic?'file':'dream'},
+   extra:{...extraState(),layers:[],projectName,track:withMusic?'file':'dream'},
    audioName:withMusic?touchMusicName():'',sfxName,
    image:await toDataURL(p.img),audio:withMusic?await toDataURL(p.music):null,
    sfx:sfxType==='file'&&sfxBlob?await toDataURL(sfxBlob):null};

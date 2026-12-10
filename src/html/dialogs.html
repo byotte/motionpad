@@ -19,6 +19,11 @@
  <div class="blinkFooter"><p id="blinkHint" role="status"></p></div>
 </dialog>
 <dialog class="saveDialog layoutDialog" id="maskDialog"><header class="dlgHead"><h2>선택 영역 표시</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus></div></dialog>
+<dialog id="layerDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>착장 레이어</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1">
+<p class="mini">그림과 같은 캔버스 크기로 그린 투명 PNG(옷 등)를 그림 위에 겹칩니다. 레이어도 캐릭터와 같이 움직입니다. 목록 위가 맨 앞입니다.</p>
+<ul class="layerList" id="layerList"></ul><p class="mini" id="layerEmpty">아직 레이어가 없습니다.</p>
+<p class="mini">왼쪽 칸 = 지금 편집 화면에서 보이기 · ID = 게임과 약속한 이름(영문·숫자·_) · 처음 표시 = 게임을 시작할 때 보일지(ov_로 시작하면 처음엔 숨김).</p>
+</div><footer class="dlgFoot"><span class="mini layerCount" id="layerCount"></span><button class="btn primary" id="layerAdd" type="button">레이어 불러오기…</button></footer><input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden></dialog>
 <dialog id="sizeDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>그림 크기·자르기</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1">
 <div class="selOp sizeMode" role="radiogroup" aria-label="할 일"><label><input type="radio" name="sizeMode" value="resize" checked><span>크기 바꾸기</span></label><label><input type="radio" name="sizeMode" value="crop"><span>잘라내기</span></label></div>
 <p class="mini" id="sizeModeHint"></p>
