@@ -30,6 +30,15 @@
 
 - 12-10 추가: 소리 상자·재질 지도 완료(`sound-material.md`). 터치 알림 material·layer 필드는 tw-game 이슈 #7로 제안(게임 쪽 반영 대기).
 
+### 12-10 마감 기준 남은 것(새 대화창은 여기부터)
+- 마지막 main = 소리 상자·재질 지도 + 백업 표(`backups/README.md` 맨 아래 줄). 공개 주소 https://byotte.github.io/motionpad/ (main의 motionpad.html). 게임판은 같은 사이트의 `game/motionpad-player.html`(게임이 iframe으로 띄우는 파일, 사용자가 직접 열 일은 없음).
+- **tw-game 이슈 #6 답 대기**: ① 레이어 8장에 `ov_` 오버레이가 포함되는지(GAME_SPEC 5.1의 '9장' 표기), ② `_l`이 화면 왼쪽인지 캐릭터 왼쪽인지. 지금 안내는 '모두 합쳐 8장', '화면 왼쪽 = `_l`'. 답이 오면 사용자 체크리스트(`/mnt/project-files/motionpad/게임용-그림-체크리스트.md`, 프로젝트 파일)와 LAYER_MAX를 맞춘다.
+- **tw-game 이슈 #7 반영 대기**: `mp:touch`의 선택 필드 `material`·`layer`. MotionPad는 이미 보낸다. 게임이 MOTIONPAD.md를 고치면 이름·형태만 맞춘다.
+- **실기기(폴드 8) 확인**: 사용자가 한다. 게임판 무게·첫 터치 효과음 지연, 재질 칠하기 손맛.
+- 영역마다 다른 '내 소리 파일'을 못 쓰던 한계는 소리 상자로 풀렸다(영역·재질·전체 칸 모두 내 소리를 고를 수 있음).
+- 영역 그리기 안내 정정: 옷 레이어를 **모두 켠 상태**에서 그린다(옷자락까지 덮어야 같이 흔들림).
+- 일할 때 규칙: 사용자가 게임 쪽에 그대로 전할 문장은 **코드 블록**에 담아 준다(복사하기 쉽게). 게임 저장소는 읽기만, 요청은 tw-game 이슈로.
+
 ## 지금 상태
 - 작업 브랜치 `claude/pensive-curie-9hmzex` = main(사용자가 "main에도 올려라" 허락. 단계마다 `git push origin HEAD:main`).
 - 끝난 것: 검수 오류 묶음 1~4, 작업지시서 A·B·C·D·F·G-1·H, 사용자 결정 1·2·4·5, 그 뒤 사용자 요청 '터치 재작업'(`touch-rework.md`).
