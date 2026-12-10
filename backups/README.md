@@ -38,6 +38,7 @@
 | 게임판 C 전환 | `f8357da` | none·fade·sparkle, 빠른 다시 합치기 (직전 = `bfae19c`) | `docs/progress/game-C.md` |
 | 게임판 D 투명 배경 | `25baac7` | 투명 출력, 미리 곱한 알파 (직전 = `0939a2e`) | `docs/progress/game-D.md` |
 | 게임판 E·F·G | `56e0eda` | 플레이어 빌드·장면 내보내기·브리지·시험 (직전 = `b7e0b07`) | `docs/progress/game-EFG.md` |
+| 게임 장면 효과음 파일 | `7d842a4` | 불러온 효과음 파일을 장면에 담고 게임판이 받아 씀 (직전 = `927c46f`) | `docs/progress/game-EFG.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
