@@ -116,6 +116,42 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,75
     await page.context().close();
   },
 
+  // 레이어 전환(게임판 단계 C): 페이드 중간에는 옷 자리가 전/후 색의 중간, 옷 밖 인물 자리는 그대로, 끝나면 옷이 사라진 그림 · 반짝은 반짝이가 생김 · 전환 뒤 다시 나타나기
+  async fade(browser) {
+    const LAYER = path.join(OUT, 'layer800.png');
+    if (!fs.existsSync(LAYER)) cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+im=Image.new("RGBA",(800,1000),(0,0,0,0))
+im.paste((255,0,255,255),(200,500,400,700))
+im.save(sys.argv[1])`, LAYER]);
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(FIXTURE), [], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'fade');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', LAYER); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(400);
+    await page.click('#layerDialog .dlgX'); await rafs(page, 6);
+    // 화면 캔버스에서 그림 기준 (x,y) 색
+    const view = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), r = v.getBoundingClientRect(), s = document.getElementById('surface').getBoundingClientRect();
+      const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0);
+      return [...g.getImageData(Math.round(x * (v.width - 1)), Math.round(y * (v.height - 1)), 1, 1).data].slice(0, 3); }, [x, y]);
+    const on = await view(.3, .6), body0 = await view(.6, .3);
+    const id = (await page.evaluate(() => window.MotionPadDebug.dev.layers()))[0].id;
+    await page.evaluate(id => { window.__fade = window.MotionPadDebug.dev.transition([{ id, visible: false }], 'fade', 3000); }, id);
+    await page.waitForFunction(() => window.MotionPadDebug.dev.fading()); await page.waitForTimeout(1500);
+    const mid = await view(.3, .6), bodyMid = await view(.6, .3);
+    await page.evaluate(() => window.__fade); await rafs(page, 4);
+    const off = await view(.3, .6), stillFading = await page.evaluate(() => window.MotionPadDebug.dev.fading());
+    await page.evaluate(id => { window.__fade = window.MotionPadDebug.dev.transition([{ id, visible: true }], 'sparkle', 600); }, id);
+    await page.waitForTimeout(250); const spark = await page.evaluate(() => window.MotionPadDebug.dev.sparkleCount());
+    await page.evaluate(() => window.__fade); await rafs(page, 4); const back = await view(.3, .6);
+    const between = mid.every((v, i) => v > Math.min(on[i], off[i]) + 5 && v < Math.max(on[i], off[i]) - 5 || Math.abs(on[i] - off[i]) < 30);
+    const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 2);
+    log.push(`옷 ${on} · 중간 ${mid} · 끝 ${off} · 인물 ${body0}/${bodyMid} · 반짝이 ${spark} · 다시 ${back}`);
+    const ok = on[0] > 240 && on[1] < 15 && between && !(off[0] > 240 && off[1] < 15) && same(body0, bodyMid) && !stillFading && spark > 0 && same(back, on) && !page.errors.length;
+    report('fade', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 그림 크기·자르기 창: 크기 바꾸기 50% → 되돌리기 → 다시 실행, 잘라내기 60%·위 가운데 기준 → 되돌리면 영역·크기 그대로 돌아옴
   async sz(browser) {
     const page = await newPage(browser), log = [];

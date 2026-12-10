@@ -182,7 +182,7 @@ function render(){
    gl.uniform4f(uni.ambient,ambient.enabled?1:0,ambient.enabled?ambient.breath/100*motionCalm:0,ambient.enabled?ambient.sway/100*motionCalm:0,ambient.enabled?ambient.light/100:0);
    if(uni.aspect)gl.uniform1f(uni.aspect,renderWidth/Math.max(1,renderHeight));
    gl.uniform1f(uni.time,elapsed);gl.uniform1i(uni.count,zones.length);
-   gl.drawElements(gl.TRIANGLES,meshIndexCount,gl.UNSIGNED_SHORT,0);
+   drawWithLayerFade();
    return;
  }
  if(!draw2d)return;

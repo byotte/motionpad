@@ -6,7 +6,7 @@
 const LAYER_MAX=8;
 let outfitLayers=[];// 아래 → 위 순서. {key,id,x,y,w,h,initial,visible}
 const layerBlobs=new Map(),layerImages=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
-let layerKeyCount=0,layersPreset=false;
+let layerKeyCount=0,layersPreset=false,layerBase=null;// layerBase: 레이어를 얹기 전 베이스(편집용 크기). 레이어가 있을 때만 들고 있다(빠른 다시 합치기용)
 function layerKeyFor(blob){
  for(const [k,b] of layerBlobs)if(b===blob)return k;
  const k='L'+(++layerKeyCount);layerBlobs.set(k,blob);return k;
@@ -113,7 +113,12 @@ function paintLayers(){
   const l=outfitLayers[i],row=document.createElement('li');row.className='layerRow';
   const vis=document.createElement('label');vis.className='toggle';vis.title='지금 편집 화면에서 보이기';
   const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 보이기`);
-  vc.onchange=()=>layerEdit(()=>{l.visible=vc.checked});vis.append(vc);
+  vc.onchange=()=>{
+   const kind=$('layerTransition').value;
+   if(kind==='none'||!gl){layerEdit(()=>{l.visible=vc.checked});return}
+   // 전환 미리보기: 게임에서 보일 모습 그대로(가벼운 길). 되돌리기 지점은 먼저 남긴다.
+   remember();transitionLayers([{id:l.id,visible:vc.checked}],kind).then(()=>{scheduleSave();paintLayers()});
+  };vis.append(vc);
   const th=document.createElement('canvas');th.className='layerThumb';paintLayerThumb(th,l);
   const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');
   id.onchange=()=>{const v=uniqueLayerId(layerId(id.value,l.id),l);if(v===l.id){id.value=v;return}layerEdit(()=>{l.id=v},false)};
@@ -135,3 +140,83 @@ function openLayerDialog(){
 $('menuLayers').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);openLayerDialog()};
 $('layerAdd').onclick=()=>$('layerFile').click();
 $('layerFile').onchange=async e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)await addLayerFiles(files)};
+
+// ── 단계 C: 레이어 전환(none·fade·sparkle) ──
+// 전환은 '전 그림'과 '뒤 그림'을 같은 변형(같은 uv)으로 두 번 그려 섞는다: 1번 = 전 그림 텍스처, 2번 = 지금 텍스처를 고정 알파로 겹침(GL 블렌딩).
+// 셰이더 텍스처 칸(8개)은 늘리지 않는다. 같은 칸에 꽂는 텍스처 묶음만 바꿔 끼운다. 그래서 인물은 1픽셀도 어긋나지 않고, 호흡·흔들림·터치가 끊기지 않는다.
+// 전 그림으로 들고 있는 것: 그림(0번 칸), 빈자리 배경(3번), 얹는 그림 원본(4번). 영역 마스크·거리 지도·얼굴 지도는 그림과 상관없어 그대로.
+const LAYER_FADE_MS=600;
+let layerFade=null,layerFadeQueue=Promise.resolve();
+// 그림만 다시 합친다(그림 판·되돌리기·영역·얼굴 설정을 건드리지 않는 가벼운 길). 게임 명령·전환 미리보기가 쓴다.
+async function composeLayersFast(){
+ if(!layerBase||!ready)return replaceImage(imgBlob,imageVersion);
+ const c=document.createElement('canvas');c.width=layerBase.width;c.height=layerBase.height;
+ const g=c.getContext('2d');g.drawImage(layerBase,0,0);await drawOutfitLayers(g,c.width,c.height);
+ bitmap=c;lastBaseSignature='';baseMaskCanvas=null;backgroundPlate=null;baseForegroundSource=null;computeEdge();
+ restoreBlink({eyes:blinkEyesForSave(),speed:blinkSpeed,interval:blinkInterval});
+ uploadImage();markMask();
+}
+function snapTexture(src){
+ const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+ return t;
+}
+function snapLayerScene(){
+ const s={img:snapTexture(blinkScene||tailPlate||bitmap),bg:snapTexture(tailBasePlate||backgroundPlate||bitmap),tail:tailPlate?snapTexture(blinkOriginal||bitmap):null};
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,imageTex);
+ return s;
+}
+function bindSceneUnits(img,bg,tail){
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,img);
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,bg);
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,tail);
+}
+function endLayerFade(){
+ const f=layerFade;if(!f)return;layerFade=null;clearTimeout(f.timer);
+ if(gl){for(const t of [f.prev.img,f.prev.bg,f.prev.tail])if(t)gl.deleteTexture(t)}
+ f.done();
+}
+// render()가 셰이더 값을 다 넣은 뒤 부른다
+function drawWithLayerFade(){
+ const f=layerFade,draw=()=>gl.drawElements(gl.TRIANGLES,meshIndexCount,gl.UNSIGNED_SHORT,0);
+ if(!f){draw();return}
+ const t=clamp((performance.now()-f.start)/f.dur,0,1);
+ if(t>=1){draw();endLayerFade();return}
+ const k=t*t*(3-2*t);
+ bindSceneUnits(f.prev.img,f.prev.bg,f.prev.tail||tailOriginalTex);draw();
+ bindSceneUnits(imageTex,backgroundTex,tailOriginalTex);
+ gl.enable(gl.BLEND);gl.blendColor(0,0,0,k);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);draw();gl.disable(gl.BLEND);
+}
+// 반짝: 바뀌는 레이어의 테두리(작게 줄인 알파에서 바깥과 닿은 점)에 반짝이를 전환 시간에 걸쳐 흩뿌린다(touchfx.js 반짝임 모양).
+async function layerSparkles(l,dur){
+ let im;try{im=await layerImage(l.key)}catch(_){return}
+ const s=Math.min(1,96/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(2,Math.round(im.naturalWidth*s)),h=Math.max(2,Math.round(im.naturalHeight*s));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,w,h);
+ const d=g.getImageData(0,0,w,h).data,A=(x,y)=>x<0||y<0||x>=w||y>=h?0:d[(y*w+x)*4+3],edge=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(A(x,y)>40&&(A(x-1,y)<=40||A(x+1,y)<=40||A(x,y-1)<=40||A(x,y+1)<=40))edge.push([x,y]);
+ if(!edge.length)return;
+ const now=performance.now()/1000,n=Math.min(28,Math.max(8,Math.round(edge.length/6)));
+ for(let i=0;i<n;i++){
+  const [x,y]=edge[Math.floor(Math.random()*edge.length)];
+  sparkles.push({kind:'sparkle',x:l.x+(x+.5)/w*l.w,y:l.y+(y+.5)/h*l.h,t0:now+Math.random()*dur/1000*.8,life:.55+Math.random()*.3,a:Math.random()*Math.PI*2,d:.3+Math.random()*.5,s:.7+Math.random()*.6});
+ }
+ if(sparkles.length>120)sparkles.splice(0,sparkles.length-120);
+}
+// 레이어 여러 장을 한 번에 바꾼다(한 번의 전환). 앞 전환이 끝난 뒤 차례로 한다. 끝나면 바뀐 레이어 목록으로 풀린다.
+function transitionLayers(changes,kind='fade',dur=LAYER_FADE_MS){
+ const run=async()=>{
+  const list=changes.map(c=>({l:outfitLayers.find(o=>o.id===c.id),v:!!c.visible})).filter(c=>c.l&&c.l.visible!==c.v);
+  if(!list.length)return [];
+  const animate=!!gl&&kind!=='none'&&dur>0;
+  const prev=animate?snapLayerScene():null;
+  for(const c of list)c.l.visible=c.v;
+  await composeLayersFast();
+  if(animate){
+   if(kind==='sparkle')for(const c of list)layerSparkles(c.l,dur);
+   await new Promise(done=>{layerFade={prev,start:performance.now(),dur,done,timer:setTimeout(endLayerFade,dur+1500)}});
+  }
+  return list.map(c=>({id:c.l.id,visible:c.v}));
+ };
+ return layerFadeQueue=layerFadeQueue.then(run,run);
+}

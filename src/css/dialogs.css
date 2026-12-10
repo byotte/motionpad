@@ -196,3 +196,6 @@
 .layerBtns{display:flex;gap:var(--sp1);margin-left:auto}
 .layerBtn{min-width:var(--ctl-h);padding:0 6px}
 .layerCount{flex:1;align-self:center;margin:0}
+.layerOpts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp1) var(--sp2)}
+.saveDialog .layerOpts>label{display:inline;margin:0}
+.layerOpts .mini{margin:0}
