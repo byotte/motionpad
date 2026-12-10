@@ -9,6 +9,26 @@ function hit(x,y){
  return null;
 }
 
+// 게임판 단계 B 허공 터치 무시: 합친 그림(bitmap)이 투명한 자리(옷 레이어가 사라진 빈 곳, 투명 배경 원화의 바깥)는 터치에 반응하지 않는다.
+// 384 격자로 줄인 알파를 2칸(약 0.5%) 넓혀 두어 가장자리를 눌러도 놓치지 않게 한다. 그림이 바뀔 때만 다시 만든다. 불투명한 그림은 늘 통과.
+let solidGrid=null,solidSrc=null;
+function solidAt(x,y){
+ if(!bitmap)return true;
+ if(solidSrc!==bitmap){
+  solidSrc=bitmap;solidGrid=null;
+  const c=document.createElement('canvas');c.width=c.height=TILE;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bitmap,0,0,TILE,TILE);
+  const d=g.getImageData(0,0,TILE,TILE).data,on=new Uint8Array(TILE*TILE);let holes=0;
+  for(let i=0;i<on.length;i++){on[i]=d[i*4+3]>=16?1:0;holes+=1-on[i]}
+  if(holes){
+   const R=2,out=new Uint8Array(on.length);
+   for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){if(!on[y*TILE+x])continue;for(let v=Math.max(0,y-R);v<=Math.min(TILE-1,y+R);v++)for(let u=Math.max(0,x-R);u<=Math.min(TILE-1,x+R);u++)out[v*TILE+u]=1}
+   solidGrid=out;
+  }
+ }
+ if(!solidGrid)return true;
+ return !!solidGrid[clamp(Math.floor(y*TILE),0,TILE-1)*TILE+clamp(Math.floor(x*TILE),0,TILE-1)];
+}
+
 function placePivot(z,p,additional){
  if(!z){setStatus('먼저 영역을 선택해 주세요.');return false}
  if(z.locked){setStatus('잠긴 영역은 수정할 수 없습니다.');return false}
@@ -121,7 +141,7 @@ overlay.addEventListener('pointerdown',e=>{
   const p=pointerPos(e);pointers.set(e.pointerId,p);paintLoupe(p);
   if(viewerOpen||mode==='play'||touchPreview){
     if(pointers.size>1){if(!viewerOpen){if(gesture?.type==='play')stopPlay(zones.find(v=>v.id===gesture.id));beginPinch(true)}return}
-    const z=hit(p.x,p.y);gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
+    const z=solidAt(p.x,p.y)?hit(p.x,p.y):null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
     if(z){z.dragging=false;z.desiredX=z.desiredY=z.desiredScale=0;z.hitX=p.x;z.hitY=p.y;z.grabX=p.x;z.grabY=p.y}return;
   }
   if(mode==='pan'||spacePanHeld){

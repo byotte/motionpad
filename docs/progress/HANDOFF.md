@@ -25,7 +25,7 @@
 - 스펙 확정본: `docs/design/game-player-spec.md`. 옛 검토 기록 `game-embed-review.md`는 건드리지 않는다.
 - 0장 답(2026-12-10): 게임판만 외부 파일 읽기 허용 · 게임 저장소(TW게임)는 E단계에 연결 · 레이어 8장·긴 변 2048(설정값으로) · 전환 none·fade·sparkle 0.6초 · 프로토콜 확인 목록은 사용자가 게임 측에 보냄(답 오면 C·F 전에 반영).
 - **연동 규격 기준 = tw-game `docs/MOTIONPAD.md`(읽기만, 질문은 tw-game 이슈).** 5.6 답은 이슈 #5. game-player-spec.md 맨 위 메모 참고.
-- 단계 A 착장 레이어 완료: `game-A.md`. 다음은 단계 B(허공 터치 무시).
+- 단계 A 착장 레이어 완료: `game-A.md`. 단계 B 허공 터치 무시 완료: `game-B.md`. 다음은 단계 C(전환 fade·sparkle) — 시작 전에 tw-game MOTIONPAD.md·이슈 다시 확인.
 - 작업 가지: `claude/project-thread-x6d2mf`(= `wizardly-fermi` + 단계 A). **main은 `7e7ef09`에 멈춰 있다**(그 뒤 자체 점검·그림 크기·스펙이 main에 없음). main에 올릴지는 사용자 확인.
 
 ## 지금 상태

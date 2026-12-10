@@ -85,6 +85,37 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
+  // 허공 터치 무시(게임판 단계 B): 투명 배경 원화 + 바깥으로 나온 옷 레이어. 옷이 보이면 그 자리를 톡 치면 반응, 옷을 숨기면 같은 자리는 반응 없음, 몸 위는 그대로 반응
+  async air(browser) {
+    const BASE = path.join(OUT, 'air-base.png'), CLOTH = path.join(OUT, 'air-cloth.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((230,200,180,255),(300,200,500,900));b.save(sys.argv[1])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,750));c.save(sys.argv[2])`, BASE, CLOTH]);
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', x: .5, y: .62, rx: .4, ry: .2, strength: 40, auto: false })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'air');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(300);
+    await page.click('#layerDialog .dlgX');
+    const tap = async (x, y) => {
+      await page.evaluate(() => document.getElementById('viewerBtn').click()); await rafs(page, 6);
+      const box = await page.locator('#viewerStage canvas, #view').first().boundingBox();
+      await page.mouse.click(box.x + box.width * x, box.y + box.height * y); await rafs(page, 3);
+      const z = await page.evaluate(() => window.MotionPadDebug.state().zones[0]);
+      await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('exitViewer')?.click()); await page.waitForTimeout(1600);
+      return Math.hypot(z.mx, z.my);
+    };
+    const clothOn = await tap(.25, .62), body = await tap(.5, .62);
+    await page.evaluate(() => document.getElementById('menuLayers').click()); await page.click('#layerList input[type=checkbox]');
+    await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(400); await page.click('#layerDialog .dlgX');
+    const clothOff = await tap(.25, .62), body2 = await tap(.5, .62);
+    log.push(`옷 위 ${clothOn.toFixed(4)} · 몸 ${body.toFixed(4)} · 옷 숨긴 빈자리 ${clothOff.toFixed(4)} · 몸 ${body2.toFixed(4)}`);
+    const ok = clothOn > .001 && body > .001 && clothOff < 1e-6 && body2 > .001 && !page.errors.length;
+    report('air', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 그림 크기·자르기 창: 크기 바꾸기 50% → 되돌리기 → 다시 실행, 잘라내기 60%·위 가운데 기준 → 되돌리면 영역·크기 그대로 돌아옴
   async sz(browser) {
     const page = await newPage(browser), log = [];
