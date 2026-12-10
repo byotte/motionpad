@@ -3,7 +3,8 @@ const touchData=(()=>{const el=document.getElementById('mpTouch');if(!el)return 
 const $=id=>document.getElementById(id);let view=$('view');const overlay=$('overlay'),ctx=overlay.getContext('2d'),surface=$('surface'),stage=$('stage'),loupe=$('loupe'),loupeCtx=loupe.getContext('2d');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),newId=()=>Math.random().toString(36).slice(2,10);
 // 게임판 단계 D: 투명 배경 출력(게임판은 html에 class gamePlayer, 시험은 주소 ?transparent=1). 그림 텍스처는 미리 곱한 알파로 올리고 캔버스도 투명.
-const transparentOut=document.documentElement.classList.contains('gamePlayer')||/[?&]transparent=1\b/.test(location.search);
+const gamePlayer=document.documentElement.classList.contains('gamePlayer');
+const transparentOut=gamePlayer||/[?&]transparent=1\b/.test(location.search);
 const LIMIT=12,TILE=384,COLS=4,ROWS=3;let zones=[],selected=null,mode='brush',imgBlob=null,bitmap=null,renderWidth=900,renderHeight=1100,ready=false,db=null,saveTimer=null,saveError=false;
 let gl=null,program=null,programBase=null,programFace=null,uniBase=null,uniFace=null,faceSupported=true,imageTex=null,maskTex=null,baseMaskTex=null,backgroundTex=null,uni={},draw2d=null,maskAtlas=document.createElement('canvas'),maskReady=false,maskDirty=true;
 maskAtlas.width=TILE*COLS;maskAtlas.height=TILE*ROWS;let masks=[];

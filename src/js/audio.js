@@ -16,6 +16,13 @@ function decodeBuiltinSfx(){
  if(!audioCtx)return;
  for(const [name,data] of Object.entries(builtinSfx64)){
    if(builtinSfxBuffers.has(name))continue;
+   // 게임판: 효과음은 파일에 없고 sfx/이름.wav를 장면에서 쓰는 것만 받아 온다(장면의 sfxBase로 바꿀 수 있음)
+   if(gamePlayer){
+    if(!ready||!touchSfxIds().includes(name))continue;
+    builtinSfxBuffers.set(name,null);
+    fetch(new URL(gameSfxBase+name+'.wav',location.href)).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>audioCtx.decodeAudioData(b)).then(buf=>builtinSfxBuffers.set(name,buf)).catch(e=>{builtinSfxBuffers.delete(name);console.warn('효과음 받기',name,e)});
+    continue;
+   }
    // Set an in-progress marker so simultaneous touches never schedule duplicate decoding.
    builtinSfxBuffers.set(name,null);
    try{const raw=atob(data),bytes=new Uint8Array(raw.length);for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);

@@ -137,11 +137,13 @@ function beginPinch(navOnly){
 }
 function stopPlay(z){if(!z)return;z.dragging=false;z.desiredX=z.desiredY=z.desiredScale=0}
 overlay.addEventListener('pointerdown',e=>{
-  if(!ready)return;e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
+  if(!ready)return;
+  if(gamePlayer&&(!gameReady||!gameInput))return;// 게임 mp:input off
+e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
   const p=pointerPos(e);pointers.set(e.pointerId,p);paintLoupe(p);
   if(viewerOpen||mode==='play'||touchPreview){
     if(pointers.size>1){if(!viewerOpen){if(gesture?.type==='play')stopPlay(zones.find(v=>v.id===gesture.id));beginPinch(true)}return}
-    const z=solidAt(p.x,p.y)?hit(p.x,p.y):null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
+    let z=solidAt(p.x,p.y)?hit(p.x,p.y):null;if(z&&gameZoneOff.has(z.name))z=null;gesture={type:'play',id:z?.id||null,start:p,last:p,time:performance.now(),lastTime:performance.now(),dragged:false};
     if(z){z.dragging=false;z.desiredX=z.desiredY=z.desiredScale=0;z.hitX=p.x;z.hitY=p.y;z.grabX=p.x;z.grabY=p.y}return;
   }
   if(mode==='pan'||spacePanHeld){
@@ -248,20 +250,20 @@ function finishPointer(e,cancelled=false){
       const z=zones.find(v=>v.id===g.id);
       if(z){
         const age=(performance.now()-g.time)/1000;
-        if(g.stroking){stopPlay(z);z.stroking=false}// 쓰다듬기: 놓을 때 튕김·소리 없음(빠른 튕김과 겹치지 않게)
+        if(g.stroking){stopPlay(z);z.stroking=false;gameTouch(z,'stroke',.5,age)}// 쓰다듬기: 놓을 때 튕김·소리 없음(빠른 튕김과 겹치지 않게)
         else if(g.dragged){
           const dx=p.x-g.start.x,dy=p.y-g.start.y;
           const len=Math.max(.0001,Math.hypot(dx,dy));
           if(age<.28&&len>.03){
             const gain=(z.flickGain??100)/100;
             const v=clamp(len/Math.max(.12,age)*.34,.15,1.6)*gain;
-            stopPlay(z);impact(z,v,p,{x:dx/len,y:dy/len});
-          }else{stopPlay(z);playSfx(clamp(len/.15,.3,1.2),z);haptic(clamp(len/.15,.3,1.2))}// 천천히 끌다 놓을 때: 당긴 거리만큼 소리
-        }else if(age<.36){stopPlay(z);impact(z,.65,p)}
+            stopPlay(z);impact(z,v,p,{x:dx/len,y:dy/len});gameTouch(z,'flick',v/1.6,age);
+          }else{stopPlay(z);playSfx(clamp(len/.15,.3,1.2),z);haptic(clamp(len/.15,.3,1.2));gameTouch(z,'drag',clamp(len/.15,.3,1.2)/1.2,age)}// 천천히 끌다 놓을 때: 당긴 거리만큼 소리
+        }else if(age<.36){stopPlay(z);impact(z,.65,p);gameTouch(z,'tap',.65,age)}
         else{// 길게 눌렀다 뗄 때: 눌린 만큼 반대로 튀어 오르며 돌아온다(뾰잉)
           const d=z.pressDepth||0,[nx,ny]=pressDirection(z,g.start);stopPlay(z);
           z.physVX=clamp((z.physVX||0)-nx*d*(z.spring||14)*1.1,-.28,.28);z.physVY=clamp((z.physVY||0)-ny*d*(z.spring||14)*1.1,-.28,.28);z.pressDepth=0;
-          playSfx(.5+Math.min(.7,d*40),z);haptic(.5)}
+          playSfx(.5+Math.min(.7,d*40),z);haptic(.5);gameTouch(z,'hold',Math.min(1,d*80),age)}
       }gesture=null;
     }return;
   }

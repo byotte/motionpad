@@ -4,6 +4,7 @@
 // 레이어마다: 보이기(지금 편집 화면), 처음 표시(게임 시작 때 보일지), ID(게임과 약속한 이름).
 // 위치·크기는 베이스 원본 기준 0~1 비율(불러올 때 투명한 바깥을 잘라 낸 상자). 그래서 그림 크기를 바꿔도 그대로, 잘라 내면 crop.js가 옮긴다.
 const LAYER_MAX=8;
+const GAME_LONG_SIDE=2048;// 게임판·게임 장면의 그림 긴 변(사용자 결정 2026-12-10). 공개용 게임에서 저사양을 챙길 때 이 값만 낮춘다
 let outfitLayers=[];// 아래 → 위 순서. {key,id,x,y,w,h,initial,visible}
 const layerBlobs=new Map(),layerImages=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
 let layerKeyCount=0,layersPreset=false,layerBase=null;// layerBase: 레이어를 얹기 전 베이스(편집용 크기). 레이어가 있을 때만 들고 있다(빠른 다시 합치기용)
@@ -220,3 +221,32 @@ function transitionLayers(changes,kind='fade',dur=LAYER_FADE_MS){
  };
  return layerFadeQueue=layerFadeQueue.then(run,run);
 }
+
+// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. ──
+// 영역 이름 = 게임의 zone ID, 레이어 ID = 게임의 layer ID. 영문·숫자·_- 가 아닌 영역 이름은 알려 준다(내보내기는 그대로 한다).
+async function scaleBlob(blob,s,type){
+ const im=await loadImage(blob);
+ if(s>=1&&blob.type===type)return blob;
+ const w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s)),c=drawScaled(im,w,h);
+ return new Promise(ok=>c.toBlob(ok,type,.92));
+}
+async function exportGameScene(){
+ if(!ready||!imgBlob){showNotice('게임 장면으로 내보내기','먼저 그림을 열어 주세요.');return}
+ const btn=$('menuGameScene');btn.disabled=true;
+ try{
+  const s=Math.min(1,GAME_LONG_SIDE/Math.max(sourceSize.w,sourceSize.h)),type=/jpeg/.test(imgBlob.type)?'image/jpeg':'image/png';
+  const snapshot=JSON.parse(JSON.stringify({extra:{...extraState(),projectName},zones:zones.map(clean)}));
+  const layers=layersForSave();
+  const data={format:'motionpad-project',version:layers.length?3:2,editorVersion:'1.0.0',sceneId:layerId(projectName,'scene'),savedAt:new Date().toISOString(),
+   zones:snapshot.zones,extra:{...snapshot.extra,track:'dream',layers:[]},audio:null,audioName:'',sfxName:''};
+  data.image=await toDataURL(await scaleBlob(imgBlob,s,type));
+  data.extra.layers=await Promise.all(layers.map(async l=>({...l,key:undefined,blob:await toDataURL(await scaleBlob(l.blob,s,'image/png'))})));
+  const name=(safeProjectFilename(projectName).replace(/\.motionpad\.json$/,''))+'.scene.json';
+  downloadProject(new Blob([JSON.stringify(data)],{type:'application/json'}),name);
+  const bad=zones.map(z=>z.name).filter(n=>!/^[A-Za-z0-9_-]+$/.test(n));
+  setStatus(`게임 장면을 저장했습니다 · ${name}`+(s<1?` · 그림 긴 변 ${GAME_LONG_SIDE}px로 줄임`:''));
+  if(bad.length)showNotice('게임 장면으로 내보내기',`저장했습니다. 다만 영역 이름 ${bad.map(n=>`‘${n}’`).join(', ')}은(는) 게임과 약속한 ID(영문·숫자·_ 예: chest_l)가 아닙니다. 게임이 이 이름으로 부르므로 영역 이름을 ID로 바꿔 두는 것이 좋습니다.`);
+ }catch(e){showNotice('게임 장면으로 내보내기','저장하지 못했습니다.'+why(e))}
+ finally{btn.disabled=false}
+}
+$('menuGameScene').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);exportGameScene()};

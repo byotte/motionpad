@@ -1,7 +1,7 @@
 const VERT=`attribute vec2 a_pos;
 attribute vec2 a_uv;
 varying vec2 v_uv;
-uniform float u_time;
+uniform float u_time,u_ambT;
 uniform vec4 u_ambient;
 uniform vec2 u_bodyCenter;
 uniform float u_baseExclude;
@@ -9,8 +9,8 @@ void main(){
   v_uv=a_uv;
   float topWeight=pow(clamp(1.0-a_uv.y,0.0,1.0),1.5);
   // Smooth, continuous motion: different non-integer oscillation periods suppress mechanical repetition.
-  float inhale=.76*sin(u_time*1.40-.30)+.24*sin(u_time*.72+.34);
-  float drift=.80*sin(u_time*.98)+.20*sin(u_time*1.51+1.7);
+  float inhale=.76*sin(u_ambT*1.40-.30)+.24*sin(u_ambT*.72+.34);
+  float drift=.80*sin(u_ambT*.98)+.20*sin(u_ambT*1.51+1.7);
   // 3-N 호흡: 가슴(중심)이 좌우로 부풀고 그 위쪽이 살짝 들린다. 중심은 거의 안 움직이고 멀수록 많이 움직인다.
   vec2 bd=a_uv-u_bodyCenter;
   float lift=pow(clamp((u_bodyCenter.y+.12-a_uv.y)/(u_bodyCenter.y+.12),0.0,1.0),1.3);
@@ -40,7 +40,7 @@ uniform float u_baseExclude;
 uniform vec4 u_zone[12],u_motion[12],u_fx[12],u_tap[12],u_pivot[12],u_flow[12],u_spine[12],u_spinemotion[12];
 uniform vec4 u_chainMid[12],u_branchLine[12],u_branchMotion[12],u_pivotExtra[12],u_pull[12];
 uniform int u_count;
-uniform float u_time;
+uniform float u_time,u_ambT;
 uniform vec4 u_ambient;
 uniform vec2 u_bodyCenter;
 float anchoredDistance(vec2 uv,vec4 piv,vec4 extra){
@@ -226,8 +226,8 @@ void main(){
  // With a separated foreground, ambient transforms sample the base only.
  if(u_baseExclude>.5){
    float tw=pow(clamp(1.0-v_uv.y,0.0,1.0),1.5);
-   float inhale=.76*sin(u_time*1.40-.30)+.24*sin(u_time*.72+.34);
-   float drift=.80*sin(u_time*.98)+.20*sin(u_time*1.51+1.7);
+   float inhale=.76*sin(u_ambT*1.40-.30)+.24*sin(u_ambT*.72+.34);
+   float drift=.80*sin(u_ambT*.98)+.20*sin(u_ambT*1.51+1.7);
    vec2 bd=v_uv-u_bodyCenter;
    float lift=pow(clamp((u_bodyCenter.y+.12-v_uv.y)/(u_bodyCenter.y+.12),0.0,1.0),1.3);
    float widen=1.0-.65*smoothstep(u_bodyCenter.y,1.0,v_uv.y);

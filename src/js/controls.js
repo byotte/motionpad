@@ -114,7 +114,7 @@ $('sfxTypeInput').onchange=e=>{sfxType=e.target.value;scheduleSave()};
 $('viewerSfxVolume').oninput=e=>{ $('sfxVolume').value=e.target.value;$('sfxVolumeValue').textContent=e.target.value+'%';scheduleSave()};
 $('sfxVolume').addEventListener('input',e=>{$('viewerSfxVolume').value=e.target.value});
 function playSfx(power=1,z=null){
-  if(effectMuted||sfxType==='off')return;
+  if(effectMuted||sfxType==='off'||gamePlayer&&!gameSfx)return;
   const vol=Number($('sfxVolume').value)/100;if(!vol)return;
   const kind=z?.sfx&&Object.hasOwn(builtinSfx64,z.sfx)?z.sfx:sfxType;// F-1: 영역에 고른 효과음이 있으면 그것
   try{ensureAudio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
@@ -218,10 +218,11 @@ function fit(){
   if(!ready)return;
   const box=viewerOpen?$('viewerStage'):stage,r=renderWidth/renderHeight,
     maxW=Math.max(1,box.clientWidth-(viewerOpen?0:12)),maxH=Math.max(1,box.clientHeight-(viewerOpen?0:12));
-  const w=Math.max(1,Math.floor(Math.min(maxW,maxH*r))),h=Math.max(1,Math.floor(w/r));
+  const cover=gamePlayer&&gameFit==='cover';// 게임판 fit=cover: 칸을 꽉 채우고 넘치는 쪽은 잘린다
+  const w=Math.max(1,Math.floor(cover?Math.max(maxW,maxH*r):Math.min(maxW,maxH*r))),h=Math.max(1,Math.floor(w/r));
   surface.style.width=w+'px';surface.style.height=h+'px';
   const dpr=Math.min(window.devicePixelRatio||1,2)*qualityScale;
-  const f=Math.min(1,1700/Math.max(w*dpr,h*dpr));let W=Math.max(1,Math.floor(w*dpr*f)),H=Math.max(1,Math.floor(h*dpr*f));
+  const f=Math.min(1,(gamePlayer?2048:1700)/Math.max(w*dpr,h*dpr));let W=Math.max(1,Math.floor(w*dpr*f)),H=Math.max(1,Math.floor(h*dpr*f));
   if(exportRender){W=exportRender.w;H=exportRender.h}// 3-D: 영상 녹화 중에는 화면 크기와 상관없이 고른 크기로 그린다
   if(view.width!==W||view.height!==H){for(const c of [view,overlay]){c.width=W;c.height=H}}
   if(gl)gl.viewport(0,0,W,H);
@@ -229,8 +230,9 @@ function fit(){
 }
 function tick(now){
   if(document.hidden){visibleRAF=false;return}
+  if(gamePaused){visibleRAF=false;return}// 게임 mp:pause: 그리기·물리 시간 멈춤(gameResume이 다시 건다)
   visibleRAF=true;
-  const dt=Math.min((now-last)/1000,.035);last=now;elapsed+=dt;
+  const dt=Math.min((now-last)/1000,.035);last=now;elapsed+=dt;ambientClock+=dt*ambientSpeed;
   const calmTarget=!viewerOpen&&!touchPreview&&CALM_MODES.includes(mode)?0:1;motionCalm+=(calmTarget-motionCalm)*Math.min(1,dt*6);
   for(const z of zones){if(z.hidden){z.motionX=z.motionY=z.motionScale=0;continue}MotionPhysics.step(z,dt,elapsed)}
   if(gesture?.type==='play'&&gesture.id){
@@ -300,7 +302,7 @@ $('vibrateRow').hidden=!canVibrate;
 try{$('vibrateInput').checked=localStorage.getItem('motionpad-vibrate')!=='off'}catch(_){}
 $('vibrateInput').onchange=e=>{try{localStorage.setItem('motionpad-vibrate',e.target.checked?'on':'off')}catch(_){}};
 function haptic(power=1){
- if(!canVibrate||!$('vibrateInput').checked||effectMuted)return;
+ if(!canVibrate||(gamePlayer?!gameHaptics:!$('vibrateInput').checked)||effectMuted)return;
  if(liveRecording||videoRecorder&&videoRecorder.state!=='inactive')return;
  try{navigator.vibrate(Math.round(clamp(6+power*8,8,20)))}catch(_){}
 }

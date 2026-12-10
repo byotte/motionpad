@@ -42,3 +42,10 @@
 .touchBrand{display:none}
 .touchFile .touchBrand{display:block;position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:2;font-size:var(--fs-help);font-weight:var(--fw-item);color:var(--vfg,var(--viewerInk));text-decoration:none;text-shadow:var(--viewerHintShadow)}
 .touchFile .touchBrand:hover{text-decoration:underline}
+/* 게임판(단계 E): 플레이 화면만, 바탕 투명, 아이콘·안내·음악 플레이어 없음. 담는 칸(iframe)을 꽉 채운다. */
+.gamePlayer,.gamePlayer body{background:var(--clear);background-image:none;min-height:0;overflow:hidden}
+.gamePlayer :is(.welcome,.header,.workspace,#exitViewer,#recViewer,#viewerAudio,#viewerHint,.touchBrand,.toast,.status){display:none}
+.gamePlayer .viewer{background:var(--clear)}
+.gamePlayer .viewer .surface,.gamePlayer .surface{box-shadow:none;background:var(--clear)}
+/* 어두운 color-scheme이 부모(게임)와 다르면 브라우저가 iframe 뒤를 불투명하게 칠한다 → 게임판은 normal(게임이 dark를 쓰면 iframe 쪽에 color-scheme을 맞춘다) */
+.gamePlayer{color-scheme:normal}

@@ -220,7 +220,9 @@ function faceActive(){
  if(faceLive&&faces[faceLive.k]){const e=faces[faceLive.k].exprs[faceLive.id];return faceLastActive=e?[{k:faceLive.k,expr:{...e,earBl:e.ear?e.bl:0},amount:faceLive.amount,mix:new Map([[faceLive.id,1]]),more:0}]:[]}
  const per=new Map(),more=new Map();
  const add=(ref,amt,kind)=>{const r=faceRefParse(ref);if(!r||!(amt>.002))return;if(!per.has(r.k))per.set(r.k,{base:new Map(),touch:new Map()});const m=per.get(r.k)[kind];m.set(r.id,(m.get(r.id)||0)+amt)};
- if(ambient.enabled&&ambient.face)add(ambient.face,ambient.faceAmt/100,'base');
+ if(gameIdle){if(gameIdle.ref)add(gameIdle.ref,gameIdle.amt,'base')}else if(ambient.enabled&&ambient.face)add(ambient.face,ambient.faceAmt/100,'base');
+ if(gameFaceTemp){const a=gameFaceTempAmount();if(a>0){add(gameFaceTemp.ref,a,'touch');idleFace.lastTouch=elapsed}}
+ for(let k=0;k<faces.length;k++)if(gameFxActive(k)&&!per.has(k))per.set(k,{base:new Map(),touch:new Map()});// 게임 외부 FX만 있는 얼굴도 그린다
  for(const z of zones){
   if(z.hidden)continue;
   if(z.auto&&z.autoFace){const beat=Math.abs(MotionPhysics.wave(elapsed*1.18*(z.autoSpeed||1),z.phase));add(z.autoFace,z.autoFaceAmt/100*(z.autoEnv??1)*(.82+.18*beat),'base')}
@@ -250,6 +252,7 @@ function faceActive(){
   let baW=0,baS=0;for(const [id,a] of mix){const x=faces[k].exprs[id];if(!x||a<=0)continue;for(const key of EXPR_SIDE_KEYS){e.L[key]+=a*x.L[key];e.R[key]+=a*x.R[key]}e.mm+=a*x.mm;e.tr+=a*x.tr;e.bl+=a*(x.bl||0);baW+=a*(x.bl||0);baS+=a*(x.bl||0)*(x.ba??50);if(x.ear)e.earBl+=a*(x.bl||0)}
   for(const key of EXPR_SIDE_KEYS){e.L[key]=clamp(e.L[key],-100,100);e.R[key]=clamp(e.R[key],-100,100)}
   e.mm=clamp(e.mm,-100,100);e.tr=clamp(e.tr,0,100);e.bl=clamp(e.bl,0,100);e.ba=baW?baS/baW:50;e.earBl=clamp(e.earBl,0,100);
+  gameFxBlush(k,e);
   e.earMore=more.get(k)||0;// 연타 '더 진하게'면 귀 전체가 붉어진다
   out.push({k,expr:e,amount:1,mix,more:more.get(k)||0});
  }

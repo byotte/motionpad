@@ -7,7 +7,7 @@
 let hitMarkCount=0,hitSpots=[],hitCracks=[],faceFxUsed=false,hitLastT=0;
 const crackLayer=$('crackLayer'),crackCtx=crackLayer.getContext('2d'),crackTmp=document.createElement('canvas');
 const faceFxLayer=$('faceFxLayer'),faceFxCtx=faceFxLayer.getContext('2d');
-function hitSpotStrength(s){const age=elapsed-s.at;return s.s*(age<.15?1:Math.exp(-(age-.15)/.45))}
+function hitSpotStrength(s){if(s.hold)return s.s;const age=elapsed-s.at;return s.s*(age<.15?1:Math.exp(-(age-.15)/.45))}
 const zoneDiam=z=>2*Math.sqrt(Math.max(1,z.rx*renderWidth)*Math.max(1,z.ry*renderHeight));// 영역 지름(그림 화소)
 function hitMarkUniform(){
  const dt=clamp(elapsed-hitLastT,0,.1);hitLastT=elapsed;
@@ -76,7 +76,7 @@ function crackMask(z){const key=zoneShapeKey(z),hit=crackMasks.get(z.id);if(hit?
 function fitLayer(c){const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.max(1,Math.round(surface.clientWidth*dpr)),H=Math.max(1,Math.round(surface.clientHeight*dpr));if(c.width!==W||c.height!==H){c.width=W;c.height=H}return [W,H]}
 // tick이 매 프레임 부른다: 갈라짐 층과 얼굴 이펙트 층
 function drawCracks(){
- hitCracks=hitCracks.filter(c=>elapsed-c.at<2.2&&zones.some(z=>z.id===c.id));
+ hitCracks=hitCracks.filter(c=>(c.hold||elapsed-c.at<2.2)&&zones.some(z=>z.id===c.id));
  crackLayer.hidden=!hitCracks.length;
  if(!hitCracks.length){if(crackLayer.width>1)crackLayer.width=crackLayer.height=1}
  else{
@@ -87,7 +87,7 @@ function drawCracks(){
    const list=hitCracks.filter(c=>c.id===z.id);if(!list.length)continue;
    if(crackTmp.width!==W||crackTmp.height!==H){crackTmp.width=W;crackTmp.height=H}
    const t=crackTmp.getContext('2d');t.globalCompositeOperation='source-over';t.globalAlpha=1;t.clearRect(0,0,W,H);
-   for(const c of list){const age=elapsed-c.at,[dx,dy]=cpuDeformation(z,c.x,c.y);t.globalAlpha=clamp(age<1.2?1:1-(age-1.2),0,1);drawCrack(t,c,k,dx*renderWidth,dy*renderHeight)}
+   for(const c of list){const age=elapsed-c.at,[dx,dy]=cpuDeformation(z,c.x,c.y);t.globalAlpha=c.hold?1:clamp(age<1.2?1:1-(age-1.2),0,1);drawCrack(t,c,k,dx*renderWidth,dy*renderHeight)}
    // 영역 모양 밖은 잘라 내고, 흰 바탕 위에 겹친다(영역 밖으로 삐져나가지 않게)
    const [mx,my]=cpuDeformation(z,z.x,z.y);t.globalAlpha=1;t.globalCompositeOperation='destination-in';t.drawImage(crackMask(z),mx*W,my*H,W,H);
    crackCtx.drawImage(crackTmp,0,0);
@@ -136,6 +136,7 @@ function faceFxPlan(a){
   if(x.sh){P.heart=Math.max(P.heart,w);take('heart',w,x)}
   if(x.ss){P.sparkle=Math.max(P.sparkle,w);take('sparkle',w,x);if(id==='smile')P.sparkleMore=Math.max(P.sparkleMore,m)}
  }
+ gameFxPlan(a,P,take);
  return P;
 }
 function hasFaceFx(){return faceLastActive.some(a=>{const p=faceFxPlan(a);return p&&(p.sweat||p.tear||p.anger||p.heart||p.sparkle)})}

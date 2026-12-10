@@ -38,7 +38,7 @@ function setupGL(){
     const link=src=>{const fs=compile(gl,gl.FRAGMENT_SHADER,src),pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.bindAttribLocation(pr,0,'a_pos');gl.bindAttribLocation(pr,1,'a_uv');gl.linkProgram(pr);
      if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error('Shader link: '+gl.getProgramInfoLog(pr));return pr};
     const locate=pr=>{const L=n=>gl.getUniformLocation(pr,n);gl.useProgram(pr);
-     const u={aspect:L('u_aspect'),pull:L('u_pull[0]'),zone:L('u_zone[0]'),motion:L('u_motion[0]'),fx:L('u_fx[0]'),tap:L('u_tap[0]'),pivot:L('u_pivot[0]'),flow:L('u_flow[0]'),spine:L('u_spine[0]'),spinemotion:L('u_spinemotion[0]'),chainMid:L('u_chainMid[0]'),branchLine:L('u_branchLine[0]'),branchMotion:L('u_branchMotion[0]'),pivotExtra:L('u_pivotExtra[0]'),baseExclude:L('u_baseExclude'),tailCutout:L('u_tailCutout'),time:L('u_time'),count:L('u_count'),ambient:L('u_ambient'),bodyCenter:L('u_bodyCenter'),
+     const u={ambT:L('u_ambT'),aspect:L('u_aspect'),pull:L('u_pull[0]'),zone:L('u_zone[0]'),motion:L('u_motion[0]'),fx:L('u_fx[0]'),tap:L('u_tap[0]'),pivot:L('u_pivot[0]'),flow:L('u_flow[0]'),spine:L('u_spine[0]'),spinemotion:L('u_spinemotion[0]'),chainMid:L('u_chainMid[0]'),branchLine:L('u_branchLine[0]'),branchMotion:L('u_branchMotion[0]'),pivotExtra:L('u_pivotExtra[0]'),baseExclude:L('u_baseExclude'),tailCutout:L('u_tailCutout'),time:L('u_time'),count:L('u_count'),ambient:L('u_ambient'),bodyCenter:L('u_bodyCenter'),
       faceRect:L('u_faceRect[0]'),faceStyle:L('u_faceStyle[0]'),hitMark:L('u_hitMark[0]'),imgSize:L('u_imgSize'),hitCount:L('u_hitCount'),faceCount:L('u_faceCount')};
      gl.uniform1f(L('u_premul'),transparentOut?1:0);for(const [n,unit] of [['u_tex',0],['u_mask',1],['u_baseMask',2],['u_background',3],['u_tailOriginal',4],['u_tailMask',5],['u_dist',6],['u_face',7]])gl.uniform1i(L(n),unit);
      return u};
@@ -181,7 +181,7 @@ function render(){
    {const b=getBase();gl.uniform2f(uni.bodyCenter,b?b.x:.5,b?clamp(b.y-b.ry*.25,.1,.9):.45)}// 호흡의 중심 = 몸체의 가슴께(없으면 그림 가운데 조금 위)
    gl.uniform4f(uni.ambient,ambient.enabled?1:0,ambient.enabled?ambient.breath/100*motionCalm:0,ambient.enabled?ambient.sway/100*motionCalm:0,ambient.enabled?ambient.light/100:0);
    if(uni.aspect)gl.uniform1f(uni.aspect,renderWidth/Math.max(1,renderHeight));
-   gl.uniform1f(uni.time,elapsed);gl.uniform1i(uni.count,zones.length);
+   gl.uniform1f(uni.time,elapsed);gl.uniform1f(uni.ambT,gamePlayer?ambientClock:elapsed);gl.uniform1i(uni.count,zones.length);
    drawWithLayerFade();
    return;
  }
