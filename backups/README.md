@@ -35,6 +35,7 @@
 | 그림 크기·자르기 | `db9419f` | 크기 바꾸기 \| 잘라내기 창, 그림까지 되돌리기, 캔버스 위 자르기 틀 제거 (직전 = `acbc64a`) | `docs/progress/image-size.md` |
 | 게임판 A 착장 레이어 | `517745e` | 파일 메뉴 '착장 레이어…', 그림에 합성, 저장 판 3 (직전 = `68e40f2`) | `docs/progress/game-A.md` |
 | 게임판 B 허공 터치 | `dd6fbdb` | 투명한 자리 터치 무시 (직전 = `58b4edd`) | `docs/progress/game-B.md` |
+| 게임판 C 전환 | `f8357da` | none·fade·sparkle, 빠른 다시 합치기 (직전 = `bfae19c`) | `docs/progress/game-C.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
