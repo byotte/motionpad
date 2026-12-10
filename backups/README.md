@@ -34,6 +34,7 @@
 | 자체 점검 손질 | `53100ae` · `607af84` · `e5ffe60` · `232e1a4`(빈 띠 접기 되돌림) | 빈자리 층이 아래 영역을 따라감, 새 영역 정리·축 자리, 겉 손질 (직전 = `7e7ef09`) | `docs/progress/self-review.md` |
 | 그림 크기·자르기 | `db9419f` | 크기 바꾸기 \| 잘라내기 창, 그림까지 되돌리기, 캔버스 위 자르기 틀 제거 (직전 = `acbc64a`) | `docs/progress/image-size.md` |
 | 게임판 A 착장 레이어 | `517745e` | 파일 메뉴 '착장 레이어…', 그림에 합성, 저장 판 3 (직전 = `68e40f2`) | `docs/progress/game-A.md` |
+| 게임판 B 허공 터치 | `dd6fbdb` | 투명한 자리 터치 무시 (직전 = `58b4edd`) | `docs/progress/game-B.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
