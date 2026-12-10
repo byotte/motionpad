@@ -1,5 +1,8 @@
 # 게임용 플레이어(게임 연동) 스펙 — 구현 대기
 
+> **2026-12-10 사용자 규칙: 연동 규격의 유일한 기준은 tw-game 저장소 `docs/MOTIONPAD.md`다.** 이 문서는 MotionPad 쪽 구현 계획(5장)과 기록으로만 쓴다. 다르면 MOTIONPAD.md를 따른다. tw-game은 읽기만 하고(커밋·브랜치·PR 금지), 요청·질문은 tw-game 이슈로. 전환(C)·주고받는 말(F) 단계 전에 MOTIONPAD.md와 tw-game 이슈를 다시 확인한다.
+> - 12-10 비교: MOTIONPAD.md는 `mp:react` kind가 tap·flick만, `mp:prepare` 없음, symbol은 anger·heart·null, idleFace에 face 없음. 5.6 확정 대기 항목에 대한 답은 tw-game 이슈 #5(①부팅 직후 빈 ready ②병합돼도 명령별 seq ③duration fx는 일시 효과 ④쿼리 allowOrigin, null은 명시할 때만 ⑤pause 중 상태는 적용·전환은 resume 뒤 ⑥나열 명령 모두 v1).
+
 - 작성 2026-12-10. **상태: 대기.** 사용자가 "게임에 내보내기용 기능을 구현 시작해"라고 하면 이 문서를 기준으로 시작한다.
 - 이전 검토 기록 `docs/progress/game-embed-review.md`는 보류 상태로 그대로 둔다(건드리지 말 것). 이 문서가 그 뒤의 확정본이다.
 - 상대 게임: 사용자의 3매치 퍼즐 게임(별도 저장소·별도 프로젝트, 기획은 다른 LLM, 코딩은 클로드 코드 예정). 옷 타일을 일정 개수 이상 매치하면 그 옷이 사라지는 구조.
