@@ -152,6 +152,23 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
+  // 게임 장면 내보내기에 불러온 효과음 파일(타격음 등)이 담긴다: data.sfx = data:audio/…, sfxName, extra.sfxType='file'
+  async scenesfx(browser) {
+    const HIT = path.join(OUT, 'hit.wav');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys,wave,struct,math
+w=wave.open(sys.argv[1],'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050)
+w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i/6))) for i in range(2205)));w.close()`, HIT]);
+    const page = await newPage(browser);
+    const proj = Object.assign(project(dataURL(FIXTURE), [Object.assign({}, ZONE, { id: 'a', name: 'head' })], { sfxType: 'file', projectName: 'sfxtest' }), { sfx: 'data:audio/wav;base64,' + fs.readFileSync(HIT).toString('base64'), sfxName: 'hit.wav' });
+    await openProject(page, proj, 'scenesfx');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('menuGameScene').click())]);
+    const d = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    const ok = typeof d.sfx === 'string' && d.sfx.startsWith('data:audio/') && d.sfxName === 'hit.wav' && d.extra.sfxType === 'file' && !d.audio;
+    report('scenesfx', ok && !page.errors.length, `효과음 ${String(d.sfx).slice(0, 24)}… · 이름 ${d.sfxName} · 종류 ${d.extra.sfxType}` + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 투명 배경 출력(게임판 단계 D, 주소 ?transparent=1): 투명 원화의 바깥은 화면에서도 투명, 몸은 불투명, 옷 레이어 페이드 중간은 반투명, 빈자리 채우기 영역이 있어도 바깥은 투명
   async alpha(browser) {
     const BASE = path.join(OUT, 'air-base.png'), CLOTH = path.join(OUT, 'air-cloth.png');

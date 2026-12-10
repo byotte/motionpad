@@ -36,6 +36,12 @@ async function gameFetchBlob(url,base){
  const r=await fetch(new URL(url,base));if(!r.ok)throw Error(`${url}: ${r.status}`);
  return r.blob();
 }
+// 장면에 담긴 효과음 파일: data:audio/ 또는 장면 기준 주소
+async function gameFetchAudio(url,base){
+ if(url.startsWith('data:')){const b=audioFromDataURL(url);if(!b)throw Error('효과음 파일이 올바르지 않습니다');return b}
+ const r=await fetch(new URL(url,base));if(!r.ok)throw Error(`${url}: ${r.status}`);
+ return r.blob();
+}
 async function gameLoadScene(m,origin){
  gameReady=false;
  let data=m.data,base=location.href;
@@ -50,16 +56,17 @@ async function gameLoadScene(m,origin){
  try{
   if(data?.format!=='motionpad-project'||![1,2,3].includes(data.version)||!Array.isArray(data.zones))throw Error('MotionPad 장면(프로젝트 파일) 형식이 아닙니다');
   if(data.zones.length>LIMIT)throw Error(`영역은 최대 ${LIMIT}개입니다`);
-  let image,layers;
+  let image,layers,sfx=null;
   try{
    image=await gameFetchBlob(data.image,base);
+   if(typeof data.sfx==='string')sfx=await gameFetchAudio(data.sfx,base);
    layers=await Promise.all((data.extra?.layers||[]).map(async l=>({...l,blob:await gameFetchBlob(l.blob,base)})));
   }catch(e){gameError('load',e.message||e,m.seq,origin);return}
   if(endLayerFade)endLayerFade();
   gameZoneOff.clear();gameIdle=null;gameFaceTemp=null;for(const f of gameFx)for(const k of Object.keys(f))delete f[k];
   hitSpots=[];hitCracks=[];
   const extra={...(data.extra||{}),layers:layers.map(l=>({...l,visible:l.initial!==false}))};// 게임 시작 상태 = 처음 표시
-  await restoreProjectObject({image,zones:data.zones,audio:null,audioName:'',sfx:null,sfxName:'',extra});
+  await restoreProjectObject({image,zones:data.zones,audio:null,audioName:'',sfx,sfxName:sfx?String(data.sfxName||''):'',extra});
   if(!gl)throw Object.assign(Error('WebGL을 쓸 수 없습니다'),{code:'webgl'});
   gameSceneId=m.sceneId??data.sceneId??null;
   gameSfxBase=typeof data.sfxBase==='string'?data.sfxBase:'sfx/';

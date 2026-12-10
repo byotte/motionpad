@@ -34,6 +34,13 @@ const scene = {
 };
 fs.copyFileSync(FIXTURE, path.join(OUT, 'scene-base.png'));
 fs.writeFileSync(path.join(OUT, 'test.scene.json'), JSON.stringify(scene));
+// 불러온 효과음 파일을 담은 장면(내보내기와 같은 data:audio/ 형식)
+const HIT = path.join(OUT, 'hit.wav');
+cp.execFileSync('python3', ['-I', '-c', `
+import sys,wave,struct,math
+w=wave.open(sys.argv[1],'wb');w.setnchannels(1);w.setsampwidth(2);w.setframerate(22050)
+w.writeframes(b''.join(struct.pack('<h',int(8000*math.sin(i/6))) for i in range(2205)));w.close()`, HIT]);
+fs.writeFileSync(path.join(OUT, 'sfx.scene.json'), JSON.stringify({ ...scene, sceneId: 'sfx', sfx: 'data:audio/wav;base64,' + fs.readFileSync(HIT).toString('base64'), sfxName: 'hit.wav', extra: { ...scene.extra, sfxType: 'file' } }));
 // 부모 페이지(게임 흉내): 받은 알림을 쌓고 send()로 명령을 보낸다
 fs.writeFileSync(path.join(OUT, 'parent.html'), `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#2a6">
 <iframe id="mp" style="width:360px;height:480px;border:0;background:transparent"></iframe>
@@ -156,6 +163,12 @@ const report = (id, ok, info) => { results.push({ id, ok }); console.log((ok ? '
   const t9 = await fr.evaluate(() => new Promise(ok => { window.postMessage({ v: 1, type: 'mp:pause' }, '*'); setTimeout(() => { const a = performance.now(); let n = 0; const f = () => { if (++n < 10) requestAnimationFrame(f); else ok(window.MotionPadDebug.state().zones.length); }; requestAnimationFrame(f); }, 200); }));
   const still = await fr.evaluate(() => new Promise(ok => { let n = 0; const t = setTimeout(() => ok(n), 600); const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); }));
   report('source', t9 === 2, `장면 영역 ${t9}`);
+
+  // 10. 장면에 담긴 효과음 파일(타격음)을 받아 터치 소리로 쓴다
+  await clear(); await send({ type: 'mp:loadScene', url: base + '/tools/baseline/out/game/sfx.scene.json', seq: 40 });
+  const r10 = await waitMsg("m=>m.type==='mp:ready'&&m.seq===40");
+  const sfxSize = await fr.evaluate(() => window.MotionPadDebug.dev.sfxFile());
+  report('sfx-file', r10 && sfxSize === fs.statSync(HIT).size, `효과음 파일 ${sfxSize}바이트`);
 
   console.log(errors.length ? '페이지 오류: ' + errors.join(' | ') : '페이지 오류 없음');
   await browser.close(); server.close();

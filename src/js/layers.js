@@ -222,7 +222,7 @@ function transitionLayers(changes,kind='fade',dur=LAYER_FADE_MS){
  return layerFadeQueue=layerFadeQueue.then(run,run);
 }
 
-// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. ──
+// ── 게임 장면 내보내기(단계 E): 게임판이 mp:loadScene으로 여는 JSON. 프로젝트 파일 형식 그대로, 그림은 긴 변 2048(GAME_LONG_SIDE)까지 줄이고 음악은 뺀다. 불러온 효과음 파일은 담는다. ──
 // 영역 이름 = 게임의 zone ID, 레이어 ID = 게임의 layer ID. 영문·숫자·_- 가 아닌 영역 이름은 알려 준다(내보내기는 그대로 한다).
 async function scaleBlob(blob,s,type){
  const im=await loadImage(blob);
@@ -239,6 +239,8 @@ async function exportGameScene(){
   const layers=layersForSave();
   const data={format:'motionpad-project',version:layers.length?3:2,editorVersion:'1.0.0',sceneId:layerId(projectName,'scene'),savedAt:new Date().toISOString(),
    zones:snapshot.zones,extra:{...snapshot.extra,track:'dream',layers:[]},audio:null,audioName:'',sfxName:''};
+  // 불러온 효과음 파일(타격음 등)도 담는다. 내장 효과음은 게임판이 sfx/ 폴더에서 받는다.
+  if(sfxType==='file'&&sfxBlob){data.sfx=await toDataURL(sfxBlob);data.sfxName=sfxName}
   data.image=await toDataURL(await scaleBlob(imgBlob,s,type));
   data.extra.layers=await Promise.all(layers.map(async l=>({...l,key:undefined,blob:await toDataURL(await scaleBlob(l.blob,s,'image/png'))})));
   const name=(safeProjectFilename(projectName).replace(/\.motionpad\.json$/,''))+'.scene.json';
