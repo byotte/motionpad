@@ -2013,16 +2013,19 @@ let wandMap=null,wandDraft=null,outlineDraft=null,lassoSegments=[],wandFrame=0;
 // draftCommit = {base: 반영 전 상태, after: 반영 후 상태}. 그 사이 다른 조작이 있었으면(after와 다르면) 초안은 끝난 것으로 본다.
 let draftCommit=null;
 function draftLive(){return !!draftCommit&&stateSnapshot()===draftCommit.after}
+// 반영 전 모습으로 되감되, 고른 영역도 그때 그대로 둔다. 되감기는 '고른 영역 없음'이면 맨 앞(몸체)을 고르는데,
+// '새 영역'으로 그린 뒤 범위 막대를 움직이면 그 탓에 새 영역 대신 몸체 모양이 바뀌었다(12-12 버그).
+function restoreDraftBase(base){historyApply(base);const was=JSON.parse(base).selected??null;if(selected!==was){selected=was;updateUI()}}
 function commitDraft(bits){
  const again=draftLive(),base=again?draftCommit.base:stateSnapshot();
- if(again)historyApply(base);
+ if(again)restoreDraftBase(base);
  const ok=applySelectionBits(bits);
  if(ok){draftCommit={base,after:stateSnapshot()}}
  else{draftCommit=null;if(again&&undoStack.at(-1)===base){undoStack.pop();refreshHistory()}}
  return ok;
 }
 // 방금 반영한 선택을 걷어낸다('취소')
-function revertDraft(){if(!draftLive()){draftCommit=null;return false}historyApply(draftCommit.base);if(undoStack.at(-1)===draftCommit.base)undoStack.pop();draftCommit=null;refreshHistory();return true}
+function revertDraft(){if(!draftLive()){draftCommit=null;return false}restoreDraftBase(draftCommit.base);if(undoStack.at(-1)===draftCommit.base)undoStack.pop();draftCommit=null;refreshHistory();return true}
 let wandPreferredRange=Number($('toleranceInput').value);
 function clearWandDraft(){
  if(mode==='wand')selectionJob++;
