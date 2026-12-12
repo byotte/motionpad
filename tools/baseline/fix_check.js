@@ -66,7 +66,7 @@ im.save(sys.argv[1])`, LAYER]);
     // 숨기기 → 원래 그림, 되돌리기 → 다시 보임
     await page.click('#layerList input[type=checkbox]'); await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await rafs(page, 6);
     await page.waitForTimeout(300); const hidden = await px(.375, .6);
-    await page.click('#layerDialog .dlgX'); await page.click('#undoBtn'); await page.waitForFunction(() => window.MotionPadDebug.dev.layers()[0]?.visible); await page.waitForTimeout(300);
+ await page.click('#undoBtn'); await page.waitForFunction(() => window.MotionPadDebug.dev.layers()[0]?.visible); await page.waitForTimeout(300);
     const back = await px(.375, .6);
     // 프로젝트 파일 저장 → 판 3, 레이어 든 채로 다시 열기
     const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => document.getElementById('backupBtn').click())]);
@@ -97,7 +97,7 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,75
     await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', x: .5, y: .62, rx: .4, ry: .2, strength: 40, auto: false })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'air');
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(300);
-    await page.click('#layerDialog .dlgX');
+
     const tap = async (x, y) => {
       await page.evaluate(() => document.getElementById('viewerBtn').click()); await rafs(page, 6);
       const box = await page.locator('#viewerStage canvas, #view').first().boundingBox();
@@ -108,7 +108,7 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,75
     };
     const clothOn = await tap(.25, .62), body = await tap(.5, .62);
     await page.evaluate(() => document.getElementById('menuLayers').click()); await page.click('#layerList input[type=checkbox]');
-    await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(400); await page.click('#layerDialog .dlgX');
+    await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(400);
     const clothOff = await tap(.25, .62), body2 = await tap(.5, .62);
     log.push(`옷 위 ${clothOn.toFixed(4)} · 몸 ${body.toFixed(4)} · 옷 숨긴 빈자리 ${clothOff.toFixed(4)} · 몸 ${body2.toFixed(4)}`);
     const ok = clothOn > .001 && body > .001 && clothOff < 1e-6 && body2 > .001 && !page.errors.length;
@@ -129,7 +129,7 @@ im.save(sys.argv[1])`, LAYER]);
     await openProject(page, project(dataURL(FIXTURE), [], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'fade');
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.setInputFiles('#layerFile', LAYER); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(400);
-    await page.click('#layerDialog .dlgX'); await rafs(page, 6);
+ await rafs(page, 6);
     // 화면 캔버스에서 그림 기준 (x,y) 색
     const view = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), r = v.getBoundingClientRect(), s = document.getElementById('surface').getBoundingClientRect();
       const c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0);
@@ -166,7 +166,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', name: 'body', x: .5, y: .55, rx: .3, ry: .4 })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'mat');
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(500);
-    await page.click('#layerDialog .dlgX');
+
     await page.setInputFiles('#sfxFile', [A, B]); await page.waitForTimeout(200);
     const snd = await page.evaluate(() => window.MotionPadDebug.dev.sounds());
     await page.evaluate(() => { const s = document.getElementById('sfxTypeInput'); s.value = 'wood'; s.dispatchEvent(new Event('change')); });
@@ -191,7 +191,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     // 레이어 재질 = skin → 옷 위도 skin, 되돌리면 cloth
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat'); s.value = '1'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
-    await page.click('#layerDialog .dlgX');
+
     const lay = await P(.3, .62);
     await page.evaluate(() => document.getElementById('undoBtn').click()); await page.waitForTimeout(300);
     const undone = await P(.3, .62);
@@ -212,7 +212,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     // 터치 파일: 레이어는 그림에 합쳐지므로 레이어 재질(cloth)이 칠에 구워져 들어간다. 내 소리 2개도.
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat'); s.value = '2'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
-    await page.click('#layerDialog .dlgX');
+
     await page.evaluate(() => document.getElementById('touchDialog').showModal());
     const [tdl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.evaluate(() => document.getElementById('touchExportBtn').click())]);
     const tf = path.join(OUT, 'mat-touch.html'); await tdl.saveAs(tf);
@@ -260,7 +260,7 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,75
     await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', x: .5, y: .3, rx: .1, ry: .08, strength: 30, tailCutout: true })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] }, ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50 } }), 'alpha');
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(600);
-    await page.click('#layerDialog .dlgX'); await rafs(page, 6);
+ await rafs(page, 6);
     const view = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0);
       return [...g.getImageData(Math.round(x * (v.width - 1)), Math.round(y * (v.height - 1)), 1, 1).data]; }, [x, y]);
     const out = await view(.08, .1), body = await view(.5, .45), cloth = await view(.25, .62), nearTail = await view(.3, .3);
