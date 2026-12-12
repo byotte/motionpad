@@ -186,7 +186,7 @@
 .sizeAnchor button{padding:0;border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--item);font:inherit;font-size:var(--fs-item);cursor:pointer}
 .sizeAnchor button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
 .sizeAnchor[hidden],.sizeShapes[hidden]{display:none}
-/* 착장 레이어 창: 한 줄 = 보이기 · 미리보기 · ID · 처음 표시 · 앞/뒤 · 삭제 */
+/* 착장 레이어(12-12: 오른쪽 '5. 착장 레이어' 칸). 한 장 = 두 줄: 눈 · 미리보기 · ID · 앞/뒤 / 시작 때 보임 · 재질 · 삭제 */
 .layerList{display:flex;flex-direction:column;gap:var(--sp1);margin:var(--sp2) 0;padding:0;list-style:none}
 .layerRow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2);padding:var(--sp1) var(--sp2);border-radius:var(--r-box);background:var(--groupBg)}
 .layerRow .toggle{flex:none;margin:0;white-space:nowrap}
@@ -209,3 +209,11 @@
 .matActions{display:flex;flex-wrap:wrap;gap:var(--sp1);margin:var(--sp1) 0}
 #matToolRow{margin:var(--sp1) 0}
 .layerRow .layerMat{flex:0 1 120px;min-width:0;width:auto}
+.outfitRow{display:grid;grid-template-columns:var(--ctl-h) var(--ctl-h) minmax(0,1fr) auto;gap:var(--sp1) var(--sp2)}
+.outfitRow .layerThumb{justify-self:center;max-width:var(--ctl-h);max-height:var(--ctl-h)}
+.side .outfitRow .layerId{width:100%;min-width:0}
+.outfitRow .layerBtns{margin-left:0}
+.outfitRow .layerSub{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2);min-width:0}
+.outfitRow .layerSub .layerMat{flex:1 1 calc(var(--ctl-h)*4)}
+.layerEye:not(:has(input:checked)) .ic{opacity:.4}
+.layerActions{display:flex;justify-content:flex-end;margin:0 0 var(--sp2)}

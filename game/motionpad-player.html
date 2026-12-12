@@ -627,7 +627,7 @@ button[data-help]:hover::before{color:var(--ink)}
 .sizeAnchor button{padding:0;border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--item);font:inherit;font-size:var(--fs-item);cursor:pointer}
 .sizeAnchor button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--ink)}
 .sizeAnchor[hidden],.sizeShapes[hidden]{display:none}
-/* 착장 레이어 창: 한 줄 = 보이기 · 미리보기 · ID · 처음 표시 · 앞/뒤 · 삭제 */
+/* 착장 레이어(12-12: 오른쪽 '5. 착장 레이어' 칸). 한 장 = 두 줄: 눈 · 미리보기 · ID · 앞/뒤 / 시작 때 보임 · 재질 · 삭제 */
 .layerList{display:flex;flex-direction:column;gap:var(--sp1);margin:var(--sp2) 0;padding:0;list-style:none}
 .layerRow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2);padding:var(--sp1) var(--sp2);border-radius:var(--r-box);background:var(--groupBg)}
 .layerRow .toggle{flex:none;margin:0;white-space:nowrap}
@@ -650,6 +650,14 @@ button[data-help]:hover::before{color:var(--ink)}
 .matActions{display:flex;flex-wrap:wrap;gap:var(--sp1);margin:var(--sp1) 0}
 #matToolRow{margin:var(--sp1) 0}
 .layerRow .layerMat{flex:0 1 120px;min-width:0;width:auto}
+.outfitRow{display:grid;grid-template-columns:var(--ctl-h) var(--ctl-h) minmax(0,1fr) auto;gap:var(--sp1) var(--sp2)}
+.outfitRow .layerThumb{justify-self:center;max-width:var(--ctl-h);max-height:var(--ctl-h)}
+.side .outfitRow .layerId{width:100%;min-width:0}
+.outfitRow .layerBtns{margin-left:0}
+.outfitRow .layerSub{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp2);min-width:0}
+.outfitRow .layerSub .layerMat{flex:1 1 calc(var(--ctl-h)*4)}
+.layerEye:not(:has(input:checked)) .ic{opacity:.4}
+.layerActions{display:flex;justify-content:flex-end;margin:0 0 var(--sp2)}
 /* ── 9. 감상 화면 ───────────────────────────────────────── */
 .viewer{position:fixed;inset:0;z-index:50;display:flex;align-items:stretch;justify-content:center;background:var(--viewerBg)}
 .viewerStage{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden}
@@ -832,10 +840,10 @@ button[data-help]:hover::before{color:var(--ink)}
 </style>
 </head>
 <body>
-<svg class="iconSprite" aria-hidden="true"><defs><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20c2.6 0 4.5-1.3 4.5-3.4a2.2 2.2 0 0 0-4.4 0c0 1.5-.4 2.6-.1 3.4z"/><path d="M8 15.4 18.6 4.8a1.7 1.7 0 0 1 2.4 2.4L10.4 17.8"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M5.2 15.3 13.6 6.9a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 1 0 2.8L11 20H8.2l-3-3a1.2 1.2 0 0 1 0-1.7z"/><path d="m9.5 11 5 5"/></symbol><symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 11-11"/><path d="m13.5 7.5 3 3"/><path d="M18 3v4M16 5h4M20 11v2.5M18.8 12.2h2.5M10 3v2.5M8.8 4.2h2.5"/></symbol><symbol id="i-lasso" viewBox="0 0 24 24"><path d="M12 4c4.7 0 8 2.3 8 5.3s-3.3 5.2-8 5.2-8-2.3-8-5.2S7.3 4 12 4z" stroke-dasharray="2.6 2.4"/><path d="M8.5 14c-1.4 1.6-1 3.6.8 3.9 1.6.3 2 1.5 1 3.1"/></symbol><symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5" stroke-dasharray="2.6 2.4"/></symbol><symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol><symbol id="i-pan" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5.5M11 11V4.5a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5c0 3.8-2.4 6.5-5.8 6.5-2.4 0-3.9-1.1-5.3-3.3L4.2 15.4a1.5 1.5 0 0 1 2.5-1.7L8 15.4"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.2h8a1.5 1.5 0 0 1 1.5 1.5v8.3a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol><symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3l4.3 1a2 2 0 0 1 1.5 2.3l-.7 4.2a2.5 2.5 0 0 1-2.5 2H11a3 3 0 0 1-2.4-1.2L5.5 14.6a1.4 1.4 0 0 1 2.2-1.7z"/></symbol><symbol id="i-tip" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M8.2 14.5a6 6 0 1 1 7.6 0c-.6.5-.8 1-.8 1.5H9c0-.5-.2-1-.8-1.5z"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 7h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 14.5v-6A1.5 1.5 0 0 1 7.5 7z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></symbol></defs></svg>
+<svg class="iconSprite" aria-hidden="true"><defs><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-brush" viewBox="0 0 24 24"><path d="M4 20c2.6 0 4.5-1.3 4.5-3.4a2.2 2.2 0 0 0-4.4 0c0 1.5-.4 2.6-.1 3.4z"/><path d="M8 15.4 18.6 4.8a1.7 1.7 0 0 1 2.4 2.4L10.4 17.8"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 20h11"/><path d="M5.2 15.3 13.6 6.9a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 1 0 2.8L11 20H8.2l-3-3a1.2 1.2 0 0 1 0-1.7z"/><path d="m9.5 11 5 5"/></symbol><symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 11-11"/><path d="m13.5 7.5 3 3"/><path d="M18 3v4M16 5h4M20 11v2.5M18.8 12.2h2.5M10 3v2.5M8.8 4.2h2.5"/></symbol><symbol id="i-lasso" viewBox="0 0 24 24"><path d="M12 4c4.7 0 8 2.3 8 5.3s-3.3 5.2-8 5.2-8-2.3-8-5.2S7.3 4 12 4z" stroke-dasharray="2.6 2.4"/><path d="M8.5 14c-1.4 1.6-1 3.6.8 3.9 1.6.3 2 1.5 1 3.1"/></symbol><symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.5" stroke-dasharray="2.6 2.4"/></symbol><symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol><symbol id="i-pan" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5.5M11 11V4.5a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8.5c0 3.8-2.4 6.5-5.8 6.5-2.4 0-3.9-1.1-5.3-3.3L4.2 15.4a1.5 1.5 0 0 1 2.5-1.7L8 15.4"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.2h8a1.5 1.5 0 0 1 1.5 1.5v8.3a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol><symbol id="i-touch" viewBox="0 0 24 24"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3l4.3 1a2 2 0 0 1 1.5 2.3l-.7 4.2a2.5 2.5 0 0 1-2.5 2H11a3 3 0 0 1-2.4-1.2L5.5 14.6a1.4 1.4 0 0 1 2.2-1.7z"/></symbol><symbol id="i-tip" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M8.2 14.5a6 6 0 1 1 7.6 0c-.6.5-.8 1-.8 1.5H9c0-.5-.2-1-.8-1.5z"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M7.5 7h9a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 14.5v-6A1.5 1.5 0 0 1 7.5 7z"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></symbol></defs></svg>
 <div class="app">
 <header class="header starting"><div class="brand"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#3d3b3a"/><path d="M11 47C15 35 20 24 25 24s4 17 9.5 17S41 31 48 31" fill="none" stroke="#f2ede6" stroke-width="9" stroke-linecap="round"/><circle cx="48.5" cy="32" r="7.5" fill="#a9a4a0"/></svg><h1>MotionPad <span>1.0</span></h1><span class="projectName" id="projectNameLabel" hidden></span></div>
-<nav class="toolbar"><details class="topMenu"><summary>파일</summary><div class="topMenuItems"><p class="menuNote" id="menuProjectName" hidden></p><button class="btn" id="menuNew">새 그림 열기…</button><button class="btn" id="menuCrop">그림 크기·자르기…</button><button class="btn" id="menuLayers">착장 레이어…</button><button class="btn" id="menuOpen">프로젝트 열기…<kbd>Ctrl+O</kbd></button><button class="btn" id="menuClose">프로젝트 닫기</button><hr class="menuSep"><button class="btn" id="backupBtn" type="button" title="다시 열어 편집할 프로젝트 저장">프로젝트 저장<kbd>Ctrl+S</kbd></button><button class="btn" id="saveAsBtn" type="button" aria-haspopup="dialog" >다른 이름으로 저장…<kbd>Ctrl+Shift+S</kbd></button><hr class="menuSep"><button class="btn" data-dialog="touchDialog">터치 파일로 내보내기…</button><button class="btn" id="menuGameScene">게임 장면으로 내보내기</button><button class="btn" data-dialog="videoDialog">영상으로 내보내기…<kbd>Ctrl+E</kbd></button><hr class="menuSep" id="legacySep" hidden><button class="btn" id="legacyMenu" data-dialog="filesDialog" hidden>임시 보관된 프로젝트…</button></div></details><button class="topMenuBtn" id="openMusic" type="button" data-dialog="soundDialog">소리</button><details class="topMenu"><summary>설정</summary><div class="topMenuItems"><button class="btn" data-dialog="layoutSettings">색상 테마 · 화면 표시 품질…</button><button class="btn" id="maskMenu">선택 영역 표시…</button><button class="btn" data-dialog="aboutDialog">프로그램 정보…</button></div></details><button class="btn primary" id="viewerBtn">플레이</button></nav></header>
+<nav class="toolbar"><details class="topMenu"><summary>파일</summary><div class="topMenuItems"><p class="menuNote" id="menuProjectName" hidden></p><button class="btn" id="menuNew">새 그림 열기…</button><button class="btn" id="menuCrop">그림 크기·자르기…</button><button class="btn" id="menuLayers">착장 레이어</button><button class="btn" id="menuOpen">프로젝트 열기…<kbd>Ctrl+O</kbd></button><button class="btn" id="menuClose">프로젝트 닫기</button><hr class="menuSep"><button class="btn" id="backupBtn" type="button" title="다시 열어 편집할 프로젝트 저장">프로젝트 저장<kbd>Ctrl+S</kbd></button><button class="btn" id="saveAsBtn" type="button" aria-haspopup="dialog" >다른 이름으로 저장…<kbd>Ctrl+Shift+S</kbd></button><hr class="menuSep"><button class="btn" data-dialog="touchDialog">터치 파일로 내보내기…</button><button class="btn" id="menuGameScene">게임 장면으로 내보내기</button><button class="btn" data-dialog="videoDialog">영상으로 내보내기…<kbd>Ctrl+E</kbd></button><hr class="menuSep" id="legacySep" hidden><button class="btn" id="legacyMenu" data-dialog="filesDialog" hidden>임시 보관된 프로젝트…</button></div></details><button class="topMenuBtn" id="openMusic" type="button" data-dialog="soundDialog">소리</button><details class="topMenu"><summary>설정</summary><div class="topMenuItems"><button class="btn" data-dialog="layoutSettings">색상 테마 · 화면 표시 품질…</button><button class="btn" id="maskMenu">선택 영역 표시…</button><button class="btn" data-dialog="aboutDialog">프로그램 정보…</button></div></details><button class="btn primary" id="viewerBtn">플레이</button></nav></header>
 <section class="welcome" id="welcome"><h2>MotionPad</h2><div class="welcomeActions"><button class="btn primary" id="startImage">새 그림 열기</button><button class="btn" id="startProject">프로젝트 열기</button><button class="btn" id="resumeProject" hidden>이전 작업 이어하기</button><button class="btn" id="sampleBtn">샘플 그림으로 체험하기</button></div></section><main class="workspace" hidden>
 <section class="stagebox" aria-label="이미지 영역 편집"><div class="stagebar"><div class="modegroup"><button class="mode" id="wandMode" title="마술봉" aria-label="마술봉" data-mode="wand"><svg class="ic" aria-hidden="true"><use href="#i-wand"/></svg><span>마술봉</span></button><button class="mode" id="lassoMode" title="올가미" aria-label="올가미" data-mode="lasso"><svg class="ic" aria-hidden="true"><use href="#i-lasso"/></svg><span>올가미</span></button><button class="mode" id="ellipseMode" title="도형" aria-label="도형" data-mode="ellipse"><svg class="ic" aria-hidden="true"><use href="#i-ellipse"/></svg><span>도형</span></button><span class="modeSep" aria-hidden="true"></span><button class="mode" id="brushMode" title="붓" aria-label="붓" data-mode="brush"><svg class="ic" aria-hidden="true"><use href="#i-brush"/></svg><span>붓</span></button><button class="mode" id="eraseMode" title="지우개" aria-label="지우개" data-mode="erase"><svg class="ic" aria-hidden="true"><use href="#i-erase"/></svg><span>지우개</span></button><span class="modeSep" aria-hidden="true"></span><button class="mode" id="editMode" title="이동" aria-label="이동" data-mode="edit"><svg class="ic" aria-hidden="true"><use href="#i-move"/></svg><span>이동</span></button><button hidden class="mode" id="branchMode" data-mode="branch">가지 선</button><span class="toolSep" aria-hidden="true"></span><div class="zoneTools" role="group" aria-label="영역 관리"><button class="btn zoneNew" id="newRegionBtn" title="새 영역을 만듭니다. 다음에 그리는 선택이 새 영역이 됩니다"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>새 영역</button><button class="btn iconBtn" id="toolDuplicateBtn" title="선택한 영역 복제" aria-label="선택한 영역 복제"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="btn iconBtn" id="toolDeleteBtn" title="선택한 영역 삭제" aria-label="선택한 영역 삭제"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div></div></div>
 <div class="stageOptions"><div class="brushbar" id="brushbar"><label for="brushInput" id="brushLabel">붓 굵기</label><input type="range" min="2" max="32" step="1" value="10" id="brushInput"><output id="brushValue">10%</output><div class="selOp" id="shapeKind" role="radiogroup" aria-label="도형 모양"><label title="타원(원)"><input type="radio" name="shapeKind" value="ellipse" checked>타원</label><label title="사각형"><input type="radio" name="shapeKind" value="rect">사각형</label></div><div class="selOp" id="selOp" role="radiogroup" aria-label="선택 방식"><label title="선택한 영역의 모양을 지우고 새로 그린 모양으로 바꿉니다(움직임 설정은 유지)"><input type="radio" name="selectOp" value="new" checked>교체</label><label title="선택한 영역에 더합니다"><input type="radio" name="selectOp" value="add">더하기</label><label title="선택한 영역에서 뺍니다"><input type="radio" name="selectOp" value="subtract">빼기</label></div></div>
@@ -972,6 +980,14 @@ button[data-help]:hover::before{color:var(--ink)}
 </details>
 </div>
 </details>
+<details id="layerPanel"><summary>5. 착장 레이어 <span class="count" id="layerCount"></span></summary>
+<p class="mini">그림과 같은 캔버스 크기로 그린 투명 PNG(옷·모자 등)를 겹칩니다. 캐릭터와 같이 움직이고, 목록 위가 맨 앞입니다.</p>
+<ul class="layerList" id="layerList"></ul><div class="empty" id="layerEmpty">아직 레이어가 없습니다.</div>
+<div class="layerActions"><button class="btn" id="layerAdd" type="button">레이어 불러오기…</button></div>
+<div class="field"><div class="fieldhead"><label for="layerTransition">보이기를 바꿀 때</label><i class="helpMark" hidden data-help-short="게임에서 옷이 사라지는 모습 미리보기(0.6초)."></i></div><select id="layerTransition"><option value="none">바로</option><option value="fade">페이드</option><option value="sparkle">반짝</option></select></div>
+<p class="mini">눈 = 지금 편집 화면에 보이기 · 시작 때 보임 = 게임을 시작할 때 보일지(ov_로 시작하면 처음엔 숨김) · 글자 칸 = 게임과 약속한 ID(영문·숫자·_)</p>
+<input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden>
+</details>
 <div class="maskDisplay"><label>선택 영역 색상 <input id="maskColorInput" type="color" value="#45d8a9"></label><label>투명도 <input id="maskOpacityInput" type="range" min="0" max="85" value="32"><output id="maskOpacityValue">32%</output></label></div></aside></main>
 
 </div>
@@ -997,12 +1013,6 @@ button[data-help]:hover::before{color:var(--ink)}
  <div class="blinkFooter"><p id="blinkHint" role="status"></p></div>
 </dialog>
 <dialog class="saveDialog layoutDialog" id="maskDialog"><header class="dlgHead"><h2>선택 영역 표시</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1" autofocus></div></dialog>
-<dialog id="layerDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>착장 레이어</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1">
-<p class="mini">그림과 같은 캔버스 크기로 그린 투명 PNG(옷 등)를 그림 위에 겹칩니다. 레이어도 캐릭터와 같이 움직입니다. 목록 위가 맨 앞입니다.</p>
-<div class="layerOpts"><label for="layerTransition">보이기를 바꿀 때</label><select id="layerTransition"><option value="none">바로</option><option value="fade">페이드</option><option value="sparkle">반짝</option></select><span class="mini">게임에서 옷이 사라지는 모습 미리보기(0.6초)</span></div>
-<ul class="layerList" id="layerList"></ul><p class="mini" id="layerEmpty">아직 레이어가 없습니다.</p>
-<p class="mini">왼쪽 칸 = 지금 편집 화면에서 보이기 · ID = 게임과 약속한 이름(영문·숫자·_) · 처음 표시 = 게임을 시작할 때 보일지(ov_로 시작하면 처음엔 숨김).</p>
-</div><footer class="dlgFoot"><span class="mini layerCount" id="layerCount"></span><button class="btn primary" id="layerAdd" type="button">레이어 불러오기…</button></footer><input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden></dialog>
 <dialog id="sizeDialog" class="saveDialog layoutDialog"><header class="dlgHead"><h2>그림 크기·자르기</h2><button type="button" class="dlgX" aria-label="닫기">×</button></header><div class="dlgBody" tabindex="-1">
 <div class="selOp sizeMode" role="radiogroup" aria-label="할 일"><label><input type="radio" name="sizeMode" value="resize" checked><span>크기 바꾸기</span></label><label><input type="radio" name="sizeMode" value="crop"><span>잘라내기</span></label></div>
 <p class="mini" id="sizeModeHint"></p>
@@ -1186,43 +1196,47 @@ async function paintLayerThumb(cv,l){
 function paintLayers(){
  const box=$('layerList');if(!box)return;
  const n=outfitLayers.length;
- $('layerCount').textContent=`${n} / ${LAYER_MAX}장`;
+ $('layerCount').textContent=n?`${n} / ${LAYER_MAX}장`:'';
  $('layerAdd').disabled=n>=LAYER_MAX;
  $('layerEmpty').hidden=n>0;
  // 목록 위가 맨 앞(포토샵처럼). 배열은 아래 → 위.
  box.replaceChildren(...outfitLayers.map((l,i)=>i).reverse().map(i=>{
   const l=outfitLayers[i],row=document.createElement('li');row.className='layerRow';
-  const vis=document.createElement('label');vis.className='toggle';vis.title='지금 편집 화면에서 보이기';
-  const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 보이기`);
+  // 12-12: 오른쪽 '5. 착장 레이어' 칸. 윗줄 = 눈(편집 화면에 보이기)·미리보기·ID·앞/뒤, 아랫줄 = 시작 때 보임·재질·삭제
+  row.classList.add('outfitRow');
+  const vis=document.createElement('label');vis.className='lockToggle layerEye';vis.title='지금 편집 화면에 보이기';
+  const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 편집 화면에 보이기`);
   vc.onchange=()=>{
    const kind=$('layerTransition').value;
    if(kind==='none'||!gl){layerEdit(()=>{l.visible=vc.checked});return}
    // 전환 미리보기: 게임에서 보일 모습 그대로(가벼운 길). 되돌리기 지점은 먼저 남긴다.
    remember();transitionLayers([{id:l.id,visible:vc.checked}],kind).then(()=>{scheduleSave();paintLayers()});
-  };vis.append(vc);
+  };vis.append(vc);vis.insertAdjacentHTML('beforeend','<svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>');
   const th=document.createElement('canvas');th.className='layerThumb';paintLayerThumb(th,l);
-  const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');
+  const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');id.title='게임과 약속한 이름(영문·숫자·_)';
   id.onchange=()=>{const v=uniqueLayerId(layerId(id.value,l.id),l);if(v===l.id){id.value=v;return}layerEdit(()=>{l.id=v},false)};
   const init=document.createElement('label');init.className='toggle layerInit';init.title='게임을 시작할 때 이 레이어가 보이는지';
   const ic=document.createElement('input');ic.type='checkbox';ic.checked=l.initial;ic.onchange=()=>layerEdit(()=>{l.initial=ic.checked},false);
-  init.append(ic,'처음 표시');
+  init.append(ic,'시작 때 보임');
   const btn=(text,label,fn,off)=>{const b=document.createElement('button');b.type='button';b.className='btn layerBtn';b.textContent=text;b.title=b.ariaLabel=label;b.disabled=!!off;b.onclick=fn;return b};
   const up=btn('▲','앞으로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i+1,0,l)}),i===n-1);
   const down=btn('▼','뒤로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i-1,0,l)}),i===0);
   const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
-  const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down,del);
+  const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down);
   // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
   const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리)';
   for(const [v,t] of [[0,'재질 없음'],...materials.map(m=>[m.slot,'재질: '+m.name])]){const o=document.createElement('option');o.value=v;o.textContent=t;mat.append(o)}
   mat.value=String(matInfo(l.material)?l.material:0);mat.onchange=()=>layerEdit(()=>{l.material=Number(mat.value)},false);
-  row.append(vis,th,id,init,mat,btns);return row;
+  const sub=document.createElement('div');sub.className='layerSub';sub.append(init,mat,del);
+  row.append(vis,th,id,btns,sub);return row;
  }));
 }
-function openLayerDialog(){
+// 파일 메뉴 '착장 레이어' = 오른쪽 '5. 착장 레이어' 칸을 펼쳐 보여 준다(12-12, 팝업이던 것을 칸으로 옮김)
+function openLayerPanel(){
  if(!ready){showNotice('착장 레이어','먼저 그림을 열어 주세요.');return}
- paintLayers();$('layerDialog').showModal();
+ const p=$('layerPanel');paintLayers();p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});
 }
-$('menuLayers').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);openLayerDialog()};
+$('menuLayers').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);openLayerPanel()};
 $('layerAdd').onclick=()=>$('layerFile').click();
 $('layerFile').onchange=async e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)await addLayerFiles(files)};
 
@@ -2013,16 +2027,19 @@ let wandMap=null,wandDraft=null,outlineDraft=null,lassoSegments=[],wandFrame=0;
 // draftCommit = {base: 반영 전 상태, after: 반영 후 상태}. 그 사이 다른 조작이 있었으면(after와 다르면) 초안은 끝난 것으로 본다.
 let draftCommit=null;
 function draftLive(){return !!draftCommit&&stateSnapshot()===draftCommit.after}
+// 반영 전 모습으로 되감되, 고른 영역도 그때 그대로 둔다. 되감기는 '고른 영역 없음'이면 맨 앞(몸체)을 고르는데,
+// '새 영역'으로 그린 뒤 범위 막대를 움직이면 그 탓에 새 영역 대신 몸체 모양이 바뀌었다(12-12 버그).
+function restoreDraftBase(base){historyApply(base);const was=JSON.parse(base).selected??null;if(selected!==was){selected=was;updateUI()}}
 function commitDraft(bits){
  const again=draftLive(),base=again?draftCommit.base:stateSnapshot();
- if(again)historyApply(base);
+ if(again)restoreDraftBase(base);
  const ok=applySelectionBits(bits);
  if(ok){draftCommit={base,after:stateSnapshot()}}
  else{draftCommit=null;if(again&&undoStack.at(-1)===base){undoStack.pop();refreshHistory()}}
  return ok;
 }
 // 방금 반영한 선택을 걷어낸다('취소')
-function revertDraft(){if(!draftLive()){draftCommit=null;return false}historyApply(draftCommit.base);if(undoStack.at(-1)===draftCommit.base)undoStack.pop();draftCommit=null;refreshHistory();return true}
+function revertDraft(){if(!draftLive()){draftCommit=null;return false}restoreDraftBase(draftCommit.base);if(undoStack.at(-1)===draftCommit.base)undoStack.pop();draftCommit=null;refreshHistory();return true}
 let wandPreferredRange=Number($('toleranceInput').value);
 function clearWandDraft(){
  if(mode==='wand')selectionJob++;
@@ -3535,7 +3552,7 @@ g.fillStyle='#6ea9a4';g.beginPath();g.roundRect(92,320,475,565,105);g.fill();g.f
 const jiggle=g.createLinearGradient(560,540,840,750);jiggle.addColorStop(0,'#a4d8ff');jiggle.addColorStop(1,'#8e8edb');g.fillStyle=jiggle;g.beginPath();g.ellipse(686,674,146,156,0,0,Math.PI*2);g.fill();circle(648,640,14,'#273c6f');circle(741,640,14,'#273c6f');g.strokeStyle='#303e6b';g.lineWidth=11;g.beginPath();g.arc(693,687,40,.1,Math.PI-.1);g.stroke();for(let i=0;i<3;i++){g.strokeStyle='#a4baff';g.lineWidth=19;g.beginPath();g.moveTo(610+i*60,785);g.quadraticCurveTo(560+i*87,860,575+i*68,932);g.stroke()}g.textAlign='center';g.fillStyle='#d5ece7';g.font='25px system-ui';g.fillText('BOTTOM ↓',430,1008);return c}
 async function canvasBlob(c,type='image/webp',quality=.92){return new Promise(ok=>c.toBlob(ok,type,quality))}
 async function loadImage(blob){const url=URL.createObjectURL(blob);try{const im=new Image();await new Promise((ok,fail)=>{im.onload=ok;im.onerror=fail;im.src=url});if(!im.naturalWidth||!im.naturalHeight)throw Error('손상된 이미지');return im}finally{URL.revokeObjectURL(url)}}
-async function useBlob(blob,reset=true){const source=await loadImage(blob);sourceSize={w:source.naturalWidth,h:source.naturalHeight};const factor=Math.min(1,(gamePlayer?GAME_LONG_SIDE:1900)/Math.max(source.naturalWidth,source.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(source.naturalWidth*factor));c.height=Math.max(1,Math.round(source.naturalHeight*factor));if(reset&&imageSwap==null&&!layersPreset)outfitLayers=[];layersPreset=false;{const g=c.getContext('2d');g.drawImage(source,0,0,c.width,c.height);layerBase=null;if(outfitLayers.length){layerBase=document.createElement('canvas');layerBase.width=c.width;layerBase.height=c.height;layerBase.getContext('2d').drawImage(c,0,0)}await drawOutfitLayers(g,c.width,c.height)}imgBlob=blob;if(imageSwap!=null)imageVersion=imageSwap;else{imageVersions.clear();imageVersion=++imageVersionCount}imageVersions.set(imageVersion,blob);projectFileHandle=null;/* 원본 파일을 그대로 보관한다(크기를 줄여 저장하지 않는다) */bitmap=c;renderWidth=c.width;renderHeight=c.height;clearSelectionDrafts();restoreBlink(null);restoreFaces(null);lastBaseSignature='';baseMaskCanvas=null;backgroundPlate=null;computeEdge();if(reset){zones=[];selected=null}ready=true;$('welcome').hidden=true;document.querySelector('.workspace').hidden=false;document.querySelector('.header').classList.remove('starting');if(!gl&&!draw2d)setupGL();uploadImage();markMask();fit();updateUI();scheduleSave();markProjectSaved();setStatus(`${c.width}×${c.height} · ${gl?'WebGL':'Canvas'} 모드`)}
+async function useBlob(blob,reset=true){const source=await loadImage(blob);sourceSize={w:source.naturalWidth,h:source.naturalHeight};const factor=Math.min(1,(gamePlayer?GAME_LONG_SIDE:1900)/Math.max(source.naturalWidth,source.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(source.naturalWidth*factor));c.height=Math.max(1,Math.round(source.naturalHeight*factor));if(reset&&imageSwap==null&&!layersPreset)outfitLayers=[];layersPreset=false;{const g=c.getContext('2d');g.drawImage(source,0,0,c.width,c.height);layerBase=null;if(outfitLayers.length){layerBase=document.createElement('canvas');layerBase.width=c.width;layerBase.height=c.height;layerBase.getContext('2d').drawImage(c,0,0)}await drawOutfitLayers(g,c.width,c.height)}imgBlob=blob;if(imageSwap!=null)imageVersion=imageSwap;else{imageVersions.clear();imageVersion=++imageVersionCount}imageVersions.set(imageVersion,blob);projectFileHandle=null;/* 원본 파일을 그대로 보관한다(크기를 줄여 저장하지 않는다) */bitmap=c;renderWidth=c.width;renderHeight=c.height;clearSelectionDrafts();restoreBlink(null);restoreFaces(null);lastBaseSignature='';baseMaskCanvas=null;backgroundPlate=null;computeEdge();if(reset){zones=[];selected=null}ready=true;$('welcome').hidden=true;document.querySelector('.workspace').hidden=false;document.querySelector('.header').classList.remove('starting');if(!gl&&!draw2d)setupGL();uploadImage();markMask();fit();updateUI();paintLayers();scheduleSave();markProjectSaved();setStatus(`${c.width}×${c.height} · ${gl?'WebGL':'Canvas'} 모드`)}
 $('imageBtn').onclick=()=>$('imageFile').click();$('imageFile').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{if(!f.type.startsWith('image/'))throw Error('이미지 파일을 선택한다');await useBlob(f,true);resetSettingsForNewImage();projectName=f.name.replace(/\.[^.]+$/,'').slice(0,70)||'내 프로젝트';undoStack=[];redoStack=[];refreshHistory();setMode('play');setStatus('그림을 불러왔습니다.')}catch(err){showNotice('그림 열기 실패','그림을 열지 못했습니다. 다른 그림 파일(png·jpg 등)로 다시 시도해 주세요.'+why(err))}e.target.value=''};
 async function sample(){const c=sampleCanvas(),blob=await canvasBlob(c);await useBlob(blob,true);zones=[sanitize({name:'로봇',x:.39,y:.60,rx:.20,ry:.24,kind:'ellipse',axis:'y',strength:22},0),sanitize({name:'생명체',kind:'brush',strokes:[{r:.15,points:[[.8,.62],[.8,.68],[.81,.72]]}],axis:'diag',strength:30,auto:true},1)];selected=zones[0].id;markMask();updateUI();scheduleSave();setStatus('샘플 · TOP과 BOTTOM 방향을 확인한다')}
 $('sampleBtn').onclick=async()=>{if(storedLayoutProject&&!await askConfirm({title:'샘플 그림으로 체험하기',message:'자동 저장된 이전 작업이 있습니다. 샘플을 열면 이전 작업은 이어할 수 없게 됩니다. 계속할까요?',ok:'샘플 열기'}))return;sample().then(()=>setMode('play'))};

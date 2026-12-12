@@ -107,43 +107,47 @@ async function paintLayerThumb(cv,l){
 function paintLayers(){
  const box=$('layerList');if(!box)return;
  const n=outfitLayers.length;
- $('layerCount').textContent=`${n} / ${LAYER_MAX}장`;
+ $('layerCount').textContent=n?`${n} / ${LAYER_MAX}장`:'';
  $('layerAdd').disabled=n>=LAYER_MAX;
  $('layerEmpty').hidden=n>0;
  // 목록 위가 맨 앞(포토샵처럼). 배열은 아래 → 위.
  box.replaceChildren(...outfitLayers.map((l,i)=>i).reverse().map(i=>{
   const l=outfitLayers[i],row=document.createElement('li');row.className='layerRow';
-  const vis=document.createElement('label');vis.className='toggle';vis.title='지금 편집 화면에서 보이기';
-  const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 보이기`);
+  // 12-12: 오른쪽 '5. 착장 레이어' 칸. 윗줄 = 눈(편집 화면에 보이기)·미리보기·ID·앞/뒤, 아랫줄 = 시작 때 보임·재질·삭제
+  row.classList.add('outfitRow');
+  const vis=document.createElement('label');vis.className='lockToggle layerEye';vis.title='지금 편집 화면에 보이기';
+  const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 편집 화면에 보이기`);
   vc.onchange=()=>{
    const kind=$('layerTransition').value;
    if(kind==='none'||!gl){layerEdit(()=>{l.visible=vc.checked});return}
    // 전환 미리보기: 게임에서 보일 모습 그대로(가벼운 길). 되돌리기 지점은 먼저 남긴다.
    remember();transitionLayers([{id:l.id,visible:vc.checked}],kind).then(()=>{scheduleSave();paintLayers()});
-  };vis.append(vc);
+  };vis.append(vc);vis.insertAdjacentHTML('beforeend','<svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>');
   const th=document.createElement('canvas');th.className='layerThumb';paintLayerThumb(th,l);
-  const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');
+  const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');id.title='게임과 약속한 이름(영문·숫자·_)';
   id.onchange=()=>{const v=uniqueLayerId(layerId(id.value,l.id),l);if(v===l.id){id.value=v;return}layerEdit(()=>{l.id=v},false)};
   const init=document.createElement('label');init.className='toggle layerInit';init.title='게임을 시작할 때 이 레이어가 보이는지';
   const ic=document.createElement('input');ic.type='checkbox';ic.checked=l.initial;ic.onchange=()=>layerEdit(()=>{l.initial=ic.checked},false);
-  init.append(ic,'처음 표시');
+  init.append(ic,'시작 때 보임');
   const btn=(text,label,fn,off)=>{const b=document.createElement('button');b.type='button';b.className='btn layerBtn';b.textContent=text;b.title=b.ariaLabel=label;b.disabled=!!off;b.onclick=fn;return b};
   const up=btn('▲','앞으로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i+1,0,l)}),i===n-1);
   const down=btn('▼','뒤로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i-1,0,l)}),i===0);
   const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
-  const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down,del);
+  const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down);
   // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
   const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리)';
   for(const [v,t] of [[0,'재질 없음'],...materials.map(m=>[m.slot,'재질: '+m.name])]){const o=document.createElement('option');o.value=v;o.textContent=t;mat.append(o)}
   mat.value=String(matInfo(l.material)?l.material:0);mat.onchange=()=>layerEdit(()=>{l.material=Number(mat.value)},false);
-  row.append(vis,th,id,init,mat,btns);return row;
+  const sub=document.createElement('div');sub.className='layerSub';sub.append(init,mat,del);
+  row.append(vis,th,id,btns,sub);return row;
  }));
 }
-function openLayerDialog(){
+// 파일 메뉴 '착장 레이어' = 오른쪽 '5. 착장 레이어' 칸을 펼쳐 보여 준다(12-12, 팝업이던 것을 칸으로 옮김)
+function openLayerPanel(){
  if(!ready){showNotice('착장 레이어','먼저 그림을 열어 주세요.');return}
- paintLayers();$('layerDialog').showModal();
+ const p=$('layerPanel');paintLayers();p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});
 }
-$('menuLayers').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);openLayerDialog()};
+$('menuLayers').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);openLayerPanel()};
 $('layerAdd').onclick=()=>$('layerFile').click();
 $('layerFile').onchange=async e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)await addLayerFiles(files)};
 
