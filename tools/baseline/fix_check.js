@@ -152,6 +152,29 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
+  // 12-14 안경 레이어: 감긴 눈꺼풀이 안경테를 끌고 내려오지 않는다(눈꺼풀은 맨몸으로, 레이어는 그 위에 그대로)
+  async blinkcover(browser) {
+    const BASE = path.join(OUT, 'bc-base.png'), GL = path.join(OUT, 'bc-glasses.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image, ImageDraw
+b=Image.new("RGBA",(400,400),(230,200,180,255));d=ImageDraw.Draw(b)
+d.rectangle((160,201,240,214),fill=(250,250,250,255));d.ellipse((188,201,212,214),fill=(60,40,30,255))
+d.line((160,200,240,200),fill=(90,60,50,255),width=2);d.line((160,215,240,215),fill=(150,110,100,255),width=1);b.save(sys.argv[1])
+g=Image.new("RGBA",(400,400),(0,0,0,0));d=ImageDraw.Draw(g);d.rectangle((140,195,260,225),outline=(20,40,200,255),width=3);g.save(sys.argv[2])`, BASE, GL]);
+    const page = await newPage(browser), P = (x, y) => ({ x: x / 400, y: y / 400 });
+    await openProject(page, project(dataURL(BASE), [], { blink: { eyes: [{ points: [P(160, 207), P(240, 207), P(200, 200), P(200, 215)], protection: [], cover: 24, curve: 0 }], speed: 100, interval: 4.5 } }), 'blinkcover');
+    const closed = () => page.evaluate(() => { const D = window.MotionPadDebug.dev; return [D.blinkClosed(0, .5, 196.5 / 400), D.blinkClosed(0, .5, 207 / 400), D.blinkClosed(0, 141 / 400, 207 / 400)]; });
+    const bare = await closed();
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', GL); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(600);
+    const worn = await closed();
+    const blue = p => p && p[2] > 150 && p[0] < 80, skin = p => p && p[0] > 180 && p[2] < 200 && p[2] > 120;
+    const ok = !blue(bare[0]) && skin(bare[1]) && blue(worn[0]) && skin(worn[1]) && blue(worn[2]) && !page.errors.length;
+    report('blinkcover', ok, `맨몸 감은 눈 테 자리 ${bare[0]} · 눈 ${bare[1]} → 안경 쓴 뒤 테 ${worn[0]} · 눈 ${worn[1]} · 옆 테 ${worn[2]}` + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 12-14 옷 위 빨개짐·갈라짐 빼기: 맨몸 영역(빨개짐)을 옷 레이어 위·맨살 위 두 곳에서 때린다. 옷 위는 그대로, 맨살은 붉게, 옷을 끄면 그 자리도 붉게.
   async redcover(browser) {
     const BASE = path.join(OUT, 'red-base.png'), CLOTH = path.join(OUT, 'red-cloth.png');

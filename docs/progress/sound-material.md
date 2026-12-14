@@ -28,3 +28,8 @@
 - 해결: 보이는 옷 레이어가 덮은 칸(`outfitCover`, materials.js, 손가락 아래 찾기용 `layerAlpha` 재사용)을 마스크 모음 R 칸에 0으로 적고, 셰이더 빨개짐은 `min(A,R)`(마스크는 흰색이라 옷이 없으면 전과 같다). 갈라짐 판(`crackMask`)도 덮인 곳을 뺀다. 옷을 끄면 다시 맨살에 생긴다. 레이어마다 고르는 칸은 두지 않았다.
 - 터치 파일: 레이어가 합쳐지므로 덮인 칸을 `extra.materials.cover`(runs)로 구워 넣는다. 텍스처 칸은 늘리지 않았다.
 - 시험: `fix_check redcover`(맨살만 붉어짐·옷 끄면 붉어짐·갈라짐 판), `mat`에 터치 파일 덮인 칸 확인 추가. 전체 fix_check·bridge_check 통과, token_check 0건.
+
+## 12-14 눈 깜빡임이 안경테를 끌고 내려오던 문제 (사용자 결정)
+- 원인: 눈 조각(makeBlinkPatch)을 레이어가 합쳐진 그림에서 잘라 왔고, 눈꺼풀 선을 '가장 진한 선'으로 찾아 안경테를 눈꺼풀로 알았다.
+- 해결: 눈 조각은 맨몸 그림(`layerBase`)으로 만들고, 보이는 착장 레이어를 같은 틀로 그 위에 그대로 얹는다(`blinkLayerCover`, 레이어 푼 그림은 `layerLoaded`에 들고 있음). 레이어를 켜고 끄면 눈 조각을 다시 만드는 길(composeLayersFast → restoreBlink)이 이미 있다.
+- 시험: `fix_check blinkcover`(고치기 전 실패·고친 뒤 통과 확인). 전체 fix_check·bridge_check 통과, token_check 0건.
