@@ -132,6 +132,7 @@ function restoreMaterials(d){
   if(list.length>=MAT_MAX)break;
  }
  materials=list;matMap=null;
+ bakedCover=Array.isArray(d?.cover)&&d.cover.length?runsToBits(d.cover):null;// 터치 파일: 옷이 덮었던 칸
  const runs=Array.isArray(d?.runs)?d.runs:[];
  if(runs.length&&list.length)matMap=decodeRuns(runs,v=>list.some(m=>m.slot===v));
  if(!matInfo(matSel))matSel=materials[0]?.slot||0;
@@ -223,12 +224,37 @@ function soundFor(z){
 }
 // 터치 파일(레이어를 합친 그림)용: 보이는 레이어의 재질을 칠에 구워 넣는다
 function bakedMaterials(){
- const d=materialsState();
+ const d=materialsState(),cov=outfitCover();
+ const out=cov?{...d,cover:bitsToRuns(cov.data)}:d;// 옷 위 빨개짐·갈라짐 빼기용(아래 outfitCover)
  const withMat=outfitLayers.filter(l=>l.visible&&l.material&&matInfo(l.material)&&layerAlpha.get(l.key)?.data);
- if(!withMat.length)return d;
+ if(!withMat.length)return out;
  const save=matMap;matMap=new Uint8Array(TILE*TILE);if(save)matMap.set(save);
  for(const l of withMat){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])matMap[i]=l.material}
- const runs=matRuns();matMap=save;return {list:d.list,runs};
+ const runs=matRuns();matMap=save;return {...out,list:d.list,runs};
+}
+// ── 옷이 덮은 곳(12-14 사용자 결정): 맞은 자리 빨개짐·갈라짐은 보이는 옷 레이어 위에는 안 생긴다(옷을 끄면 다시 맨살에) ──
+// {sig,data(TILE×TILE, 1=덮임),canvas(덮인 곳만 불투명)} 또는 null. 터치 파일은 레이어를 그림에 합치므로 구워 둔 칸(bakedCover)을 쓴다.
+let bakedCover=null,coverCache=null;
+function outfitCover(){
+ const vis=outfitLayers.filter(l=>l.visible&&layerAlpha.get(l.key)?.sig===[l.x,l.y,l.w,l.h].join());
+ const sig=vis.length?vis.map(l=>l.key+':'+layerAlpha.get(l.key).sig).join('|'):bakedCover?'baked':'';
+ if(!sig)return null;
+ if(coverCache?.sig===sig&&(vis.length||coverCache.src===bakedCover))return coverCache;
+ let data=bakedCover;
+ if(vis.length){data=new Uint8Array(TILE*TILE);for(const l of vis){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])data[i]=1}}
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=TILE;const g=canvas.getContext('2d'),im=g.createImageData(TILE,TILE);
+ for(let i=0;i<data.length;i++)if(data[i])im.data[i*4+3]=255;
+ g.putImageData(im,0,0);
+ coverCache={sig,data,canvas,src:bakedCover};return coverCache;
+}
+// 마스크 모음(u_mask)의 R 칸에 덮인 곳을 0으로 적는다. 셰이더 빨개짐은 min(A,R)을 쓰므로 옷이 없으면 전과 같다(마스크는 흰색).
+function applyOutfitCover(atlas,count){
+ const cov=outfitCover();if(!cov)return;
+ for(let i=0;i<count;i++){
+  const x=(i%COLS)*TILE,y=Math.floor(i/COLS)*TILE,im=atlas.getImageData(x,y,TILE,TILE),p=im.data;
+  for(let k=0;k<cov.data.length;k++)if(cov.data[k])p[k*4]=0;
+  atlas.putImageData(im,x,y);
+ }
 }
 
 // ── 재질 칸(1. 영역 ▸ 재질 · 터치 소리) ──

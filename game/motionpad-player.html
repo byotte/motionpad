@@ -3114,6 +3114,7 @@ function updateMasks(){
   atlas.drawImage(c.effectClipped,(i%COLS)*TILE,Math.floor(i/COLS)*TILE);
   return c.effectClipped;
  });
+ applyOutfitCover(atlas,zones.length);
  updateDistances(entries,baseIndex,clipKey);
  maskDirty=false;
  maskReady=true;
@@ -3355,7 +3356,8 @@ float hitRed(vec2 uv){
   vec4 h=u_hitMark[i];float zi=floor(h.w/4.0),s=h.w-zi*4.0;if(s<=0.0)continue;
   vec2 d=px-h.xy*u_imgSize;float dist=length(d)/h.z*(.88+.24*fNoise(d/(h.z*.35)+float(i)*9.0));
   // 그 영역 모양(마스크) 안에서만: 영역 밖으로 삐져나가지 않게
-  float inside=texture2D(u_mask,(vec2(mod(zi,4.0),floor(zi/4.0))+uv)/vec2(4.0,3.0)).a;
+  // R = 0인 곳은 보이는 옷 레이어가 덮은 곳(applyOutfitCover): 옷 위는 빨개지지 않는다
+  vec4 zm=texture2D(u_mask,(vec2(mod(zi,4.0),floor(zi/4.0))+uv)/vec2(4.0,3.0));float inside=min(zm.a,zm.r);
   red+=s*pow(max(0.0,1.0-dist*dist),1.4)*inside;
  }
  return red*(.8+.2*fNoise(px*.75));
@@ -5044,7 +5046,7 @@ document.addEventListener('visibilitychange',()=>{
 
 applyPlayerVisibility();
 window.MotionPadDebug=Object.freeze({
-  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
+  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,markHit:(name,x,y)=>markHit(zones.find(v=>v.name===name),{x,y},1),crackAlpha:(name,x,y)=>{const z=zones.find(v=>v.name===name);return z?crackMask(z).getContext('2d').getImageData(Math.round(x*(TILE-1)),Math.round(y*(TILE-1)),1,1).data[3]:null},pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
   maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,branchTip:z.branchTip,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
 });
 // 3-M 방향 다이얼: 바람·흐름 방향을 끌어서 돌린다. 값은 숨은 input(각도, 오른쪽 0° · 아래 90°)에 담겨 기존 연결을 그대로 쓴다.
@@ -5220,6 +5222,7 @@ function restoreMaterials(d){
   if(list.length>=MAT_MAX)break;
  }
  materials=list;matMap=null;
+ bakedCover=Array.isArray(d?.cover)&&d.cover.length?runsToBits(d.cover):null;// 터치 파일: 옷이 덮었던 칸
  const runs=Array.isArray(d?.runs)?d.runs:[];
  if(runs.length&&list.length)matMap=decodeRuns(runs,v=>list.some(m=>m.slot===v));
  if(!matInfo(matSel))matSel=materials[0]?.slot||0;
@@ -5311,12 +5314,37 @@ function soundFor(z){
 }
 // 터치 파일(레이어를 합친 그림)용: 보이는 레이어의 재질을 칠에 구워 넣는다
 function bakedMaterials(){
- const d=materialsState();
+ const d=materialsState(),cov=outfitCover();
+ const out=cov?{...d,cover:bitsToRuns(cov.data)}:d;// 옷 위 빨개짐·갈라짐 빼기용(아래 outfitCover)
  const withMat=outfitLayers.filter(l=>l.visible&&l.material&&matInfo(l.material)&&layerAlpha.get(l.key)?.data);
- if(!withMat.length)return d;
+ if(!withMat.length)return out;
  const save=matMap;matMap=new Uint8Array(TILE*TILE);if(save)matMap.set(save);
  for(const l of withMat){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])matMap[i]=l.material}
- const runs=matRuns();matMap=save;return {list:d.list,runs};
+ const runs=matRuns();matMap=save;return {...out,list:d.list,runs};
+}
+// ── 옷이 덮은 곳(12-14 사용자 결정): 맞은 자리 빨개짐·갈라짐은 보이는 옷 레이어 위에는 안 생긴다(옷을 끄면 다시 맨살에) ──
+// {sig,data(TILE×TILE, 1=덮임),canvas(덮인 곳만 불투명)} 또는 null. 터치 파일은 레이어를 그림에 합치므로 구워 둔 칸(bakedCover)을 쓴다.
+let bakedCover=null,coverCache=null;
+function outfitCover(){
+ const vis=outfitLayers.filter(l=>l.visible&&layerAlpha.get(l.key)?.sig===[l.x,l.y,l.w,l.h].join());
+ const sig=vis.length?vis.map(l=>l.key+':'+layerAlpha.get(l.key).sig).join('|'):bakedCover?'baked':'';
+ if(!sig)return null;
+ if(coverCache?.sig===sig&&(vis.length||coverCache.src===bakedCover))return coverCache;
+ let data=bakedCover;
+ if(vis.length){data=new Uint8Array(TILE*TILE);for(const l of vis){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])data[i]=1}}
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=TILE;const g=canvas.getContext('2d'),im=g.createImageData(TILE,TILE);
+ for(let i=0;i<data.length;i++)if(data[i])im.data[i*4+3]=255;
+ g.putImageData(im,0,0);
+ coverCache={sig,data,canvas,src:bakedCover};return coverCache;
+}
+// 마스크 모음(u_mask)의 R 칸에 덮인 곳을 0으로 적는다. 셰이더 빨개짐은 min(A,R)을 쓰므로 옷이 없으면 전과 같다(마스크는 흰색).
+function applyOutfitCover(atlas,count){
+ const cov=outfitCover();if(!cov)return;
+ for(let i=0;i<count;i++){
+  const x=(i%COLS)*TILE,y=Math.floor(i/COLS)*TILE,im=atlas.getImageData(x,y,TILE,TILE),p=im.data;
+  for(let k=0;k<cov.data.length;k++)if(cov.data[k])p[k*4]=0;
+  atlas.putImageData(im,x,y);
+ }
 }
 
 // ── 재질 칸(1. 영역 ▸ 재질 · 터치 소리) ──
@@ -6516,7 +6544,7 @@ function drawCrack(ctx,c,k,ox,oy){
  for(const s of c.specks){ctx.fillStyle=crackTone(c,s.tone);ctx.beginPath();ctx.ellipse(X(s.x),Y(s.y),s.rx*k,s.ry*k,s.rot,0,Math.PI*2);ctx.fill()}
 }
 const crackMasks=new Map();// 영역 모양은 바뀔 때만 다시 만든다
-function crackMask(z){const key=zoneShapeKey(z),hit=crackMasks.get(z.id);if(hit?.key===key)return hit.c;const c=rawMaskCanvas(z);crackMasks.set(z.id,{key,c});return c}
+function crackMask(z){const cov=outfitCover(),key=zoneShapeKey(z)+'|'+(cov?.sig||''),hit=crackMasks.get(z.id);if(hit?.key===key&&hit.cov===cov)return hit.c;const c=rawMaskCanvas(z);if(cov){const g=c.getContext('2d');g.globalCompositeOperation='destination-out';g.drawImage(cov.canvas,0,0);g.globalCompositeOperation='source-over'}crackMasks.set(z.id,{key,c,cov});return c}// 옷이 덮은 곳은 뺀다(outfitCover)
 function fitLayer(c){const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.max(1,Math.round(surface.clientWidth*dpr)),H=Math.max(1,Math.round(surface.clientHeight*dpr));if(c.width!==W||c.height!==H){c.width=W;c.height=H}return [W,H]}
 // tick이 매 프레임 부른다: 갈라짐 층과 얼굴 이펙트 층
 function drawCracks(){

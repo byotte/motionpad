@@ -22,3 +22,9 @@
 - `fix_check mat`: 내 소리 2개, 색으로 채우기·칠하기, 손가락 아래 재질·레이어, 소리 순서, 레이어 재질·되돌리기, 저장 왕복, 옛 파일, 자르기, 터치 파일. `scenesfx`: 옛 한 칸 → 소리 상자로 담김.
 - `bridge_check` touch-material(13·14번째): 터치 알림에 material·layer. 전체 fix_check·bridge_check 통과, token_check 0건.
 - 시험 도우미 openProject는 재질 칸을 펼치지 않는다(펼치면 재질 도구로 바뀌므로).
+
+## 12-14 옷 위 빨개짐·갈라짐 빼기 (사용자 결정)
+- 문제: 맨몸 영역의 '맞은 자리 빨개짐'이 그 위 옷 레이어에도 보였다(레이어는 그림에 합쳐지므로 영역 마스크만으로는 옷을 모름).
+- 해결: 보이는 옷 레이어가 덮은 칸(`outfitCover`, materials.js, 손가락 아래 찾기용 `layerAlpha` 재사용)을 마스크 모음 R 칸에 0으로 적고, 셰이더 빨개짐은 `min(A,R)`(마스크는 흰색이라 옷이 없으면 전과 같다). 갈라짐 판(`crackMask`)도 덮인 곳을 뺀다. 옷을 끄면 다시 맨살에 생긴다. 레이어마다 고르는 칸은 두지 않았다.
+- 터치 파일: 레이어가 합쳐지므로 덮인 칸을 `extra.materials.cover`(runs)로 구워 넣는다. 텍스처 칸은 늘리지 않았다.
+- 시험: `fix_check redcover`(맨살만 붉어짐·옷 끄면 붉어짐·갈라짐 판), `mat`에 터치 파일 덮인 칸 확인 추가. 전체 fix_check·bridge_check 통과, token_check 0건.

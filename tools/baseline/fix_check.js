@@ -152,6 +152,37 @@ im.save(sys.argv[1])`, LAYER]);
     await page.context().close();
   },
 
+  // 12-14 옷 위 빨개짐·갈라짐 빼기: 맨몸 영역(빨개짐)을 옷 레이어 위·맨살 위 두 곳에서 때린다. 옷 위는 그대로, 맨살은 붉게, 옷을 끄면 그 자리도 붉게.
+  async redcover(browser) {
+    const BASE = path.join(OUT, 'red-base.png'), CLOTH = path.join(OUT, 'red-cloth.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((200,200,200,255),(200,100,600,900));b.save(sys.argv[1])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((150,150,150,255),(200,500,600,900));c.save(sys.argv[2])`, BASE, CLOTH]);
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', name: 'body', x: .5, y: .5, rx: .25, ry: .4, strength: 0, hitMark: 'red', hitMarkSize: 40 })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'redcover');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(500);
+    const px = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0); return [...g.getImageData(Math.round(x * (v.width - 1)), Math.round(y * (v.height - 1)), 1, 1).data]; }, [x, y]);
+    const redness = p => p[0] - (p[1] + p[2]) / 2;
+    const hit = () => page.evaluate(() => { for (let k = 0; k < 3; k++) { window.MotionPadDebug.dev.markHit('body', .5, .3); window.MotionPadDebug.dev.markHit('body', .5, .7); } });
+    const skin0 = await px(.5, .3), cloth0 = await px(.5, .7);
+    await hit(); await page.waitForTimeout(120);
+    const skin1 = await px(.5, .3), cloth1 = await px(.5, .7);
+    await page.screenshot({ path: path.join(OUT, 'redcover-on.png') });
+    // 옷 끄기 → 같은 자리가 붉어진다
+    await page.evaluate(() => { const c = document.querySelector('#layerList .layerEye input'); c.click(); }); await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(600);
+    await hit(); await page.waitForTimeout(120);
+    const clothOff = await px(.5, .7);
+    // 갈라짐 가림 판: 옷이 켜져 있을 때 옷 자리는 빠진다
+    const crack = await page.evaluate(() => { document.querySelector('#layerList .layerEye input').click(); return new Promise(r => setTimeout(() => { const D = window.MotionPadDebug.dev; r([D.crackAlpha('body', .5, .3), D.crackAlpha('body', .5, .7)]); }, 600)); });
+    log.push(`맨살 ${redness(skin0).toFixed(0)}→${redness(skin1).toFixed(0)} · 옷 ${redness(cloth0).toFixed(0)}→${redness(cloth1).toFixed(0)} · 옷 끈 뒤 ${redness(clothOff).toFixed(0)} · 갈라짐 판 맨살/옷 ${crack}`);
+    const ok = redness(skin1) > redness(skin0) + 15 && Math.abs(redness(cloth1) - redness(cloth0)) < 4 && redness(clothOff) > redness(cloth0) + 15 && crack[0] > 200 && crack[1] === 0 && !page.errors.length;
+    report('redcover', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 12-10 재질·소리 상자: 내 소리 2개, 재질 skin(색으로 채우기)·cloth(칠하기), 손가락 아래 재질·레이어, 레이어 재질, 되돌리기, 저장 왕복, 자르기
   async mat(browser) {
     const BASE = path.join(OUT, 'mat-base.png'), CLOTH = path.join(OUT, 'mat-cloth.png'), A = path.join(OUT, 'hit.wav'), B = path.join(OUT, 'rub.wav');
@@ -217,9 +248,9 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     const [tdl] = await Promise.all([page.waitForEvent('download', { timeout: 120000 }), page.evaluate(() => document.getElementById('touchExportBtn').click())]);
     const tf = path.join(OUT, 'mat-touch.html'); await tdl.saveAs(tf);
     const tp = await newPage(browser); await tp.goto('file://' + tf); await tp.waitForFunction(() => window.MotionPadDebug?.dev.materials().list.length === 2, null, { timeout: 30000 }); await tp.waitForTimeout(300);
-    const tPick = await tp.evaluate(() => [window.MotionPadDebug.dev.pick(.3, .55 / .6), window.MotionPadDebug.dev.pick(.5, .5), window.MotionPadDebug.dev.sounds().length]);
+    const tPick = await tp.evaluate(() => [window.MotionPadDebug.dev.pick(.3, .55 / .6), window.MotionPadDebug.dev.pick(.5, .5), window.MotionPadDebug.dev.sounds().length, window.MotionPadDebug.dev.crackAlpha('body', .3, .55 / .6), window.MotionPadDebug.dev.crackAlpha('body', .5, .5)]);
     log.push(`터치 파일 ${JSON.stringify(tPick)}`);
-    const touchOk = tPick[0].material === 'cloth' && !tPick[0].layer && tPick[1].material === 'skin' && tPick[2] === 2 && !tp.errors.length;
+    const touchOk = tPick[0].material === 'cloth' && !tPick[0].layer && tPick[1].material === 'skin' && tPick[2] === 2 && tPick[3] === 0 && tPick[4] > 200 && !tp.errors.length;// 3·4: 옷 자리는 빨개짐·갈라짐 빠짐(구워 넣은 칸)
     await tp.context().close();
     const ok = snd.length === 2 && mode1 === 'material' && skin.material === 'skin' && !skin.layer && cloth.material === 'cloth' && cloth.layer && !bare.material &&
       sSkin === snd[0].id && sCloth === snd[1].id && sBare === 'wood' && overlayOn > 0 && lay.material === 'skin' && undone.material === 'cloth' &&
