@@ -6,7 +6,7 @@
 const LAYER_MAX=8;
 const GAME_LONG_SIDE=2048;// 게임판·게임 장면의 그림 긴 변(사용자 결정 2026-12-10). 공개용 게임에서 저사양을 챙길 때 이 값만 낮춘다
 let outfitLayers=[];// 아래 → 위 순서. {key,id,x,y,w,h,initial,visible}
-const layerBlobs=new Map(),layerImages=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
+const layerBlobs=new Map(),layerImages=new Map(),layerLoaded=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
 let layerKeyCount=0,layersPreset=false,layerBase=null;// layerBase: 레이어를 얹기 전 베이스(편집용 크기). 레이어가 있을 때만 들고 있다(빠른 다시 합치기용)
 function layerKeyFor(blob){
  for(const [k,b] of layerBlobs)if(b===blob)return k;
@@ -21,6 +21,7 @@ async function drawOutfitLayers(g,W,H){
  for(const l of outfitLayers){
   if(!l.visible)continue;
   let im;try{im=await layerImage(l.key)}catch(_){continue}
+  layerLoaded.set(l.key,im);// 눈 깜빡임이 바로(기다리지 않고) 얹으려고(blink.js blinkLayerCover)
   g.drawImage(im,l.x*W,l.y*H,l.w*W,l.h*H);
   noteLayerAlpha(l,im);// 손가락 아래 레이어 찾기용(materials.js)
  }

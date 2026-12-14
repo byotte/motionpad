@@ -196,8 +196,10 @@ function makeBlinkPatch(points,cover,protection=[]){
  const w=Math.ceil(width*scale),h=Math.ceil(originY+bottom*scale+margin+5);
  const canvas=blinkCanvas(w,h),g=canvas.getContext('2d',{willReadFrequently:true});
  g.translate(0,originY);g.scale(scale,scale);g.rotate(-angle);g.translate(-left.x,-left.y);
- g.drawImage(bitmap,0,0);
+ // 12-14: 눈꺼풀은 맨몸 그림(layerBase)으로만 만든다. 안경·모자 같은 레이어는 다 그린 뒤 그대로 얹는다(cover).
+ g.drawImage(layerBase||bitmap,0,0);
  const original=g.getImageData(0,0,w,h);
+ const layerCover=blinkLayerCover(w,h,[originY,scale,angle,left]);
  g.save();g.resetTransform();g.clearRect(0,0,w,h);g.restore();
  drawBlinkProtection(g,protection.filter(stroke=>!stroke.sampleOnly));
  const protectedPixels=g.getImageData(0,0,w,h).data;
@@ -234,7 +236,7 @@ function makeBlinkPatch(points,cover,protection=[]){
    darkness:clamp(1-lashLight/Math.max(1,skinLight),0,.95)});
  }
  bridgeBlinkLashGaps(columns);
- return {left,angle,scale,top:top*scale,bottom:bottom*scale,originY,w,h,margin,gap,original,output,
+ return {left,angle,scale,top:top*scale,bottom:bottom*scale,originY,w,h,margin,gap,original,output,cover:layerCover,
   columns,protectedPixels,result:output.getContext('2d').createImageData(w,h)};
 }
 function paintBlinkPatch(amount,patch=blinkPatch,curve=Number($('blinkCurve').value)/100){
@@ -265,6 +267,16 @@ function paintBlinkPatch(amount,patch=blinkPatch,curve=Number($('blinkCurve').va
   }
  }
  output.getContext('2d').putImageData(result,0,0);
+ if(patch.cover)output.getContext('2d').drawImage(patch.cover,0,0);
+}
+// 보이는 착장 레이어만 눈 조각 틀(같은 기울기·배율)로 그린 판. 레이어가 없으면 null.
+function blinkLayerCover(w,h,[originY,scale,angle,left]){
+ if(!layerBase)return null;
+ const vis=outfitLayers.filter(l=>l.visible&&layerLoaded.has(l.key));if(!vis.length)return null;
+ const c=blinkCanvas(w,h),g=c.getContext('2d');
+ g.translate(0,originY);g.scale(scale,scale);g.rotate(-angle);g.translate(-left.x,-left.y);
+ for(const l of vis)g.drawImage(layerLoaded.get(l.key),l.x*renderWidth,l.y*renderHeight,l.w*renderWidth,l.h*renderHeight);
+ return c;
 }
 let blinkProtCanvas=null,blinkPan=null,blinkPanned=false,blinkSpace=false,blinkHover=false;
 // 3-N 눈 창의 보기 범위(확대·이동). rect=null 이면 전체 보기. 캔버스 크기도 여기서 맞춘다.

@@ -1095,7 +1095,7 @@ window.addEventListener('beforeunload',e=>{if(hasUnsavedWork()){e.preventDefault
 const LAYER_MAX=8;
 const GAME_LONG_SIDE=2048;// 게임판·게임 장면의 그림 긴 변(사용자 결정 2026-12-10). 공개용 게임에서 저사양을 챙길 때 이 값만 낮춘다
 let outfitLayers=[];// 아래 → 위 순서. {key,id,x,y,w,h,initial,visible}
-const layerBlobs=new Map(),layerImages=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
+const layerBlobs=new Map(),layerImages=new Map(),layerLoaded=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
 let layerKeyCount=0,layersPreset=false,layerBase=null;// layerBase: 레이어를 얹기 전 베이스(편집용 크기). 레이어가 있을 때만 들고 있다(빠른 다시 합치기용)
 function layerKeyFor(blob){
  for(const [k,b] of layerBlobs)if(b===blob)return k;
@@ -1110,6 +1110,7 @@ async function drawOutfitLayers(g,W,H){
  for(const l of outfitLayers){
   if(!l.visible)continue;
   let im;try{im=await layerImage(l.key)}catch(_){continue}
+  layerLoaded.set(l.key,im);// 눈 깜빡임이 바로(기다리지 않고) 얹으려고(blink.js blinkLayerCover)
   g.drawImage(im,l.x*W,l.y*H,l.w*W,l.h*H);
   noteLayerAlpha(l,im);// 손가락 아래 레이어 찾기용(materials.js)
  }
@@ -5046,7 +5047,7 @@ document.addEventListener('visibilitychange',()=>{
 
 applyPlayerVisibility();
 window.MotionPadDebug=Object.freeze({
-  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,markHit:(name,x,y)=>markHit(zones.find(v=>v.name===name),{x,y},1),crackAlpha:(name,x,y)=>{const z=zones.find(v=>v.name===name);return z?crackMask(z).getContext('2d').getImageData(Math.round(x*(TILE-1)),Math.round(y*(TILE-1)),1,1).data[3]:null},pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
+  dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,blinkClosed:(eye,x,y)=>{const p=blinkPatches[eye];if(!p)return null;paintBlinkPatch(1,p,0);const c=blinkCanvas(renderWidth,renderHeight),g=c.getContext('2d');g.drawImage(bitmap,0,0);drawBlinkLayer(g,p);return [...g.getImageData(Math.round(x*renderWidth),Math.round(y*renderHeight),1,1).data]},markHit:(name,x,y)=>markHit(zones.find(v=>v.name===name),{x,y},1),crackAlpha:(name,x,y)=>{const z=zones.find(v=>v.name===name);return z?crackMask(z).getContext('2d').getImageData(Math.round(x*(TILE-1)),Math.round(y*(TILE-1)),1,1).data[3]:null},pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
   maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,branchTip:z.branchTip,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
 });
 // 3-M 방향 다이얼: 바람·흐름 방향을 끌어서 돌린다. 값은 숨은 input(각도, 오른쪽 0° · 아래 90°)에 담겨 기존 연결을 그대로 쓴다.
@@ -5599,8 +5600,10 @@ function makeBlinkPatch(points,cover,protection=[]){
  const w=Math.ceil(width*scale),h=Math.ceil(originY+bottom*scale+margin+5);
  const canvas=blinkCanvas(w,h),g=canvas.getContext('2d',{willReadFrequently:true});
  g.translate(0,originY);g.scale(scale,scale);g.rotate(-angle);g.translate(-left.x,-left.y);
- g.drawImage(bitmap,0,0);
+ // 12-14: 눈꺼풀은 맨몸 그림(layerBase)으로만 만든다. 안경·모자 같은 레이어는 다 그린 뒤 그대로 얹는다(cover).
+ g.drawImage(layerBase||bitmap,0,0);
  const original=g.getImageData(0,0,w,h);
+ const layerCover=blinkLayerCover(w,h,[originY,scale,angle,left]);
  g.save();g.resetTransform();g.clearRect(0,0,w,h);g.restore();
  drawBlinkProtection(g,protection.filter(stroke=>!stroke.sampleOnly));
  const protectedPixels=g.getImageData(0,0,w,h).data;
@@ -5637,7 +5640,7 @@ function makeBlinkPatch(points,cover,protection=[]){
    darkness:clamp(1-lashLight/Math.max(1,skinLight),0,.95)});
  }
  bridgeBlinkLashGaps(columns);
- return {left,angle,scale,top:top*scale,bottom:bottom*scale,originY,w,h,margin,gap,original,output,
+ return {left,angle,scale,top:top*scale,bottom:bottom*scale,originY,w,h,margin,gap,original,output,cover:layerCover,
   columns,protectedPixels,result:output.getContext('2d').createImageData(w,h)};
 }
 function paintBlinkPatch(amount,patch=blinkPatch,curve=Number($('blinkCurve').value)/100){
@@ -5668,6 +5671,16 @@ function paintBlinkPatch(amount,patch=blinkPatch,curve=Number($('blinkCurve').va
   }
  }
  output.getContext('2d').putImageData(result,0,0);
+ if(patch.cover)output.getContext('2d').drawImage(patch.cover,0,0);
+}
+// 보이는 착장 레이어만 눈 조각 틀(같은 기울기·배율)로 그린 판. 레이어가 없으면 null.
+function blinkLayerCover(w,h,[originY,scale,angle,left]){
+ if(!layerBase)return null;
+ const vis=outfitLayers.filter(l=>l.visible&&layerLoaded.has(l.key));if(!vis.length)return null;
+ const c=blinkCanvas(w,h),g=c.getContext('2d');
+ g.translate(0,originY);g.scale(scale,scale);g.rotate(-angle);g.translate(-left.x,-left.y);
+ for(const l of vis)g.drawImage(layerLoaded.get(l.key),l.x*renderWidth,l.y*renderHeight,l.w*renderWidth,l.h*renderHeight);
+ return c;
 }
 let blinkProtCanvas=null,blinkPan=null,blinkPanned=false,blinkSpace=false,blinkHover=false;
 // 3-N 눈 창의 보기 범위(확대·이동). rect=null 이면 전체 보기. 캔버스 크기도 여기서 맞춘다.
