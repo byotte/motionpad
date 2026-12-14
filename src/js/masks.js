@@ -337,6 +337,7 @@ function updateMasks(){
   atlas.drawImage(c.effectClipped,(i%COLS)*TILE,Math.floor(i/COLS)*TILE);
   return c.effectClipped;
  });
+ applyOutfitCover(atlas,zones.length);
  updateDistances(entries,baseIndex,clipKey);
  maskDirty=false;
  maskReady=true;

@@ -98,7 +98,8 @@ float hitRed(vec2 uv){
   vec4 h=u_hitMark[i];float zi=floor(h.w/4.0),s=h.w-zi*4.0;if(s<=0.0)continue;
   vec2 d=px-h.xy*u_imgSize;float dist=length(d)/h.z*(.88+.24*fNoise(d/(h.z*.35)+float(i)*9.0));
   // 그 영역 모양(마스크) 안에서만: 영역 밖으로 삐져나가지 않게
-  float inside=texture2D(u_mask,(vec2(mod(zi,4.0),floor(zi/4.0))+uv)/vec2(4.0,3.0)).a;
+  // R = 0인 곳은 보이는 옷 레이어가 덮은 곳(applyOutfitCover): 옷 위는 빨개지지 않는다
+  vec4 zm=texture2D(u_mask,(vec2(mod(zi,4.0),floor(zi/4.0))+uv)/vec2(4.0,3.0));float inside=min(zm.a,zm.r);
   red+=s*pow(max(0.0,1.0-dist*dist),1.4)*inside;
  }
  return red*(.8+.2*fNoise(px*.75));

@@ -72,7 +72,7 @@ function drawCrack(ctx,c,k,ox,oy){
  for(const s of c.specks){ctx.fillStyle=crackTone(c,s.tone);ctx.beginPath();ctx.ellipse(X(s.x),Y(s.y),s.rx*k,s.ry*k,s.rot,0,Math.PI*2);ctx.fill()}
 }
 const crackMasks=new Map();// 영역 모양은 바뀔 때만 다시 만든다
-function crackMask(z){const key=zoneShapeKey(z),hit=crackMasks.get(z.id);if(hit?.key===key)return hit.c;const c=rawMaskCanvas(z);crackMasks.set(z.id,{key,c});return c}
+function crackMask(z){const cov=outfitCover(),key=zoneShapeKey(z)+'|'+(cov?.sig||''),hit=crackMasks.get(z.id);if(hit?.key===key&&hit.cov===cov)return hit.c;const c=rawMaskCanvas(z);if(cov){const g=c.getContext('2d');g.globalCompositeOperation='destination-out';g.drawImage(cov.canvas,0,0);g.globalCompositeOperation='source-over'}crackMasks.set(z.id,{key,c,cov});return c}// 옷이 덮은 곳은 뺀다(outfitCover)
 function fitLayer(c){const dpr=Math.min(window.devicePixelRatio||1,2),W=Math.max(1,Math.round(surface.clientWidth*dpr)),H=Math.max(1,Math.round(surface.clientHeight*dpr));if(c.width!==W||c.height!==H){c.width=W;c.height=H}return [W,H]}
 // tick이 매 프레임 부른다: 갈라짐 층과 얼굴 이펙트 층
 function drawCracks(){
