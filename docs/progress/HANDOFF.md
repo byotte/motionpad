@@ -28,6 +28,7 @@
 - 단계 A 착장 레이어 완료: `game-A.md`. 단계 B 허공 터치 무시 완료: `game-B.md`. 단계 C 전환 완료: `game-C.md`. 단계 D 투명 배경 완료: `game-D.md`. E·F·G 완료: `game-EFG.md`, 게임판 사용법 `game/README.md`, 시험 `node tools/game/bridge_check.js`·`perf_check.js`. 남은 것: 게임 쪽이 실제 플레이어로 바꿔 끼워 확인(tw-game 이슈로 알림), 실기기 확인. 게임 쪽은 이슈 #5에서 6개 답을 확정(MOTIONPAD.md PR #3: 5.1 준비 순서, 5.6 동작 세부 규칙). F 전에 tw-game MOTIONPAD.md·이슈 다시 확인.
 - 작업 가지: `claude/project-thread-x6d2mf`(= `wizardly-fermi` + 단계 A). main도 단계마다 같이 올린다(2026-12-10 사용자 허락, `git push origin HEAD:main`, 빨리 감기만).
 
+- 12-14: 착장 레이어 한도 8 → 16장(이슈 #23, `game-layer16.md`). 넘는 장면은 `mp:error`. 게임 PR tw-game #18은 우리 반영 뒤 머지.
 - 12-10 추가: 소리 상자·재질 지도 완료(`sound-material.md`). 터치 알림 material·layer 필드는 tw-game 이슈 #7로 제안(게임 쪽 반영 대기).
 
 ### 12-10 마감 기준 남은 것(새 대화창은 여기부터)

@@ -56,6 +56,7 @@ async function gameLoadScene(m,origin){
  try{
   if(data?.format!=='motionpad-project'||![1,2,3].includes(data.version)||!Array.isArray(data.zones))throw Error('MotionPad 장면(프로젝트 파일) 형식이 아닙니다');
   if(data.zones.length>LIMIT)throw Error(`영역은 최대 ${LIMIT}개입니다`);
+  {const n=Array.isArray(data.extra?.layers)?data.extra.layers.length:0;if(n>LAYER_MAX)throw Error(`착장 레이어는 최대 ${LAYER_MAX}장인데 장면에 ${n}장이 있습니다`)}// 남는 레이어를 조용히 버리지 않는다(MOTIONPAD.md 2.4)
   let image,layers,sounds,sfx=null;
   try{
    image=await gameFetchBlob(data.image,base);

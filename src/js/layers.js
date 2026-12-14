@@ -1,9 +1,9 @@
 // 착장 레이어(게임 연동 스펙 단계 A, docs/design/game-player-spec.md).
-// 베이스 그림(옷 아래까지 그린 원화) 위에, 같은 캔버스·같은 위치로 그린 투명 PNG를 최대 8장 겹친다.
+// 베이스 그림(옷 아래까지 그린 원화) 위에, 같은 캔버스·같은 위치로 그린 투명 PNG를 최대 16장 겹친다(tw-game MOTIONPAD.md 2.4, 2026-12-14 8→16).
 // 보이는 레이어는 그림을 열 때(useBlob) 베이스 위에 얹혀 하나의 그림(bitmap)이 된다. 그래서 움직임·선택·빈자리 채우기·눈 깜빡임·영상이 모두 합친 그림을 쓴다.
 // 레이어마다: 보이기(지금 편집 화면), 처음 표시(게임 시작 때 보일지), ID(게임과 약속한 이름).
 // 위치·크기는 베이스 원본 기준 0~1 비율(불러올 때 투명한 바깥을 잘라 낸 상자). 그래서 그림 크기를 바꿔도 그대로, 잘라 내면 crop.js가 옮긴다.
-const LAYER_MAX=8;
+const LAYER_MAX=16;
 const GAME_LONG_SIDE=2048;// 게임판·게임 장면의 그림 긴 변(사용자 결정 2026-12-10). 공개용 게임에서 저사양을 챙길 때 이 값만 낮춘다
 let outfitLayers=[];// 아래 → 위 순서. {key,id,x,y,w,h,initial,visible}
 const layerBlobs=new Map(),layerImages=new Map(),layerLoaded=new Map();// key → 그림 파일 · 푼 그림(되돌리기로 지운 레이어를 살리려고 세션 동안 들고 있는다)
