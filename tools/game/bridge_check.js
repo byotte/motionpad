@@ -158,6 +158,11 @@ const report = (id, ok, info) => { results.push({ id, ok }); console.log((ok ? '
   await send({ type: 'mp:loadScene', url: base + '/nope.json', seq: 31 });
   const e1 = await waitMsg("m=>m.type==='mp:error'&&m.seq===30&&m.code==='scene'"), e2 = await waitMsg("m=>m.type==='mp:error'&&m.seq===31&&m.code==='load'");
   report('errors', e1 && e2, JSON.stringify((await msgs()).filter(m => m.type === 'mp:error')));
+  // 8-2. 레이어 한도(16장, MOTIONPAD.md 2.4)를 넘는 장면은 조용히 버리지 않고 오류로 알린다. 지금 장면은 그대로
+  await clear(); await send({ type: 'mp:loadScene', seq: 32, data: { ...scene, extra: { ...scene.extra, layers: Array.from({ length: 17 }, (_, k) => ({ id: 'x' + k, x: 0, y: 0, w: .1, h: .1, initial: true, blob: 'coat.png' })) } } });
+  const e3 = await waitMsg("m=>m.type==='mp:error'&&m.seq===32&&m.code==='scene'&&/16/.test(m.message)&&/17/.test(m.message)");
+  const keep = await fr.evaluate(() => window.MotionPadDebug.state().zones.length);
+  report('layer-limit', e3 && keep === 2, JSON.stringify((await msgs()).filter(m => m.type === 'mp:error')) + ` · 남은 영역 ${keep}`);
 
   // 9. 부모가 아닌 창이 보낸 명령은 무시(플레이어 자신이 보낸 pause → 계속 움직임)
   const t9 = await fr.evaluate(() => new Promise(ok => { window.postMessage({ v: 1, type: 'mp:pause' }, '*'); setTimeout(() => { const a = performance.now(); let n = 0; const f = () => { if (++n < 10) requestAnimationFrame(f); else ok(window.MotionPadDebug.state().zones.length); }; requestAnimationFrame(f); }, 200); }));

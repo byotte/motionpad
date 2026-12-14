@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// 게임판 무게 재기(단계 G): 긴 변 2048 그림 + 화면 가득한 레이어 8장(최악). node tools/game/perf_check.js
+// 게임판 무게 재기(단계 G): 긴 변 2048 그림 + 화면 가득한 레이어(기본 16장 = 한도, 최악). node tools/game/perf_check.js [장수]
 // 헤드리스 소프트웨어 그래픽이라 실기기 FPS가 아니다: 같은 기계에서 '평소 vs 전환 중' 비교와 불러오기·다시 합치기 시간만 본다.
 'use strict';
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.join(ROOT, 'tools/baseline/out/game');
 fs.mkdirSync(OUT, { recursive: true });
+const N = Math.max(1, parseInt(process.argv[2], 10) || 16);// 레이어 장수(기본 = 한도 16)
 cp.execFileSync('python3', ['-I', '-c', `
 import sys,random,os
 from PIL import Image,ImageDraw
@@ -14,13 +15,13 @@ b=Image.new("RGB",(2048,2048),(230,210,190));d=ImageDraw.Draw(b)
 for i in range(400):
   x,y=random.randrange(2048),random.randrange(2048);d.ellipse((x,y,x+60,y+60),fill=(random.randrange(256),random.randrange(256),random.randrange(256)))
 b.save(os.path.join(out,'perf-base.png'))
-for k in range(8):
+for k in range(int(sys.argv[2])):
   l=Image.new("RGBA",(2048,2048),(0,0,0,0));d=ImageDraw.Draw(l)
-  d.rectangle((100+k*40,300+k*30,1900-k*40,1900-k*30),fill=(40+k*25,80,200-k*20,255))
-  l.save(os.path.join(out,'perf-l%d.png'%k))`, OUT]);
+  d.rectangle((100+k*20,300+k*15,1900-k*20,1900-k*15),fill=(40+k*12,80,200-k*10,255))
+  l.save(os.path.join(out,'perf-l%d.png'%k))`, OUT, String(N)]);
 const scene = { format: 'motionpad-project', version: 3, sceneId: 'perf', image: 'perf-base.png',
   zones: [{ id: 'a', name: 'body', kind: 'ellipse', x: .5, y: .6, rx: .3, ry: .25, strength: 30, tailCutout: true }],
-  extra: { ambient: { enabled: true, breath: 40, sway: 30 }, layers: Array.from({ length: 8 }, (_, k) => ({ id: 'l' + k, x: 0, y: 0, w: 1, h: 1, initial: true, blob: `perf-l${k}.png` })) } };
+  extra: { ambient: { enabled: true, breath: 40, sway: 30 }, layers: Array.from({ length: N }, (_, k) => ({ id: 'l' + k, x: 0, y: 0, w: 1, h: 1, initial: true, blob: `perf-l${k}.png` })) } };
 fs.writeFileSync(path.join(OUT, 'perf.scene.json'), JSON.stringify(scene));
 fs.writeFileSync(path.join(OUT, 'perf-parent.html'), `<!doctype html><meta charset="utf-8"><body style="margin:0"><iframe id="mp" style="width:720px;height:960px;border:0"></iframe><script>
 window.__msgs=[];addEventListener('message',e=>window.__msgs.push({...e.data,_t:performance.now()}));
