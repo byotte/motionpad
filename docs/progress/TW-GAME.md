@@ -12,7 +12,8 @@
 | `_l`·`_r`이 화면 왼쪽인지 캐릭터 왼쪽인지 (tw #6 ②) | 게임 쪽 답 | **답 없음, 이슈 열림.** 그동안 '화면에서 보는 왼쪽 = `_l`'로 안내. 답이 오면 그림 체크리스트(공유 폴더)를 맞춘다 |
 | tw #6 ① 레이어 총수에 `ov_` 포함? | — | 사실상 답 나옴: MOTIONPAD.md 2.4 "의상·액세서리·`ov_`·교체·포즈 레이어 모두 합쳐 16장". 이슈는 ② 때문에 열려 있음 |
 | 게임이 16장 플레이어로 바꿔 끼움 (tw PR #19) | 게임 쪽 | **열림.** `public/motionpad/motionpad-player.html`을 우리 main `ea21d33`의 `game/`으로 교체 |
-| 1스테이지 장면 다시 내보내기 (tw PR #19 본문) | **사용자(MotionPad 편집기)** | 게임 저장소의 `public/assets/stage01/scene.json`이 옛 내보내기라 실제 플레이어에서 "없는 레이어: ov_afterglow / 없는 zone: head, pelvis, cheek_l, cheek_r, ear_l, ear_r" 오류. 다시 내보낼 때 `ov_flush`·`ov_afterglow`(처음 꺼짐) 레이어와 위 zone을 넣는다 |
+| 1스테이지 장면 다시 내보내기 (mp #26, tw PR #20) | **사용자(MotionPad 편집기)** | 2026-12-15 목록 바뀜(옛 안내 `ov_flush`·`ov_afterglow`는 취소). 레이어 9장: `cap` `glasses` `hoodie` `sweatpants` `underwear`(시작 때 보임 켬) / `base_white_act2`(2막 교체, `base_white_nocut`과 같은 캔버스·위치, 그 바로 위·`underwear`보다 아래) `base_white_nocut` `head`(교체, 시작 때 보임 **직접 끔**) / `ov_flush`(전신 홍조 한 장, `ov_`라 자동으로 꺼짐). 영역 7개: `head` `body` `pelvis` `cheek_l` `cheek_r` `ear_l` `ear_r`. 하나라도 빠지면 게임이 장면을 열지 않는다 |
+| mp #26 1스테이지 목록 변경 알림 | 우리(답 달기) | **코드 고칠 것 없음**(기존 `mp:layer`·16장으로 충분). 규격 PR tw #20은 2026-12-15 기준 아직 열림 → 머지되면 MOTIONPAD.md 2.4 다시 확인 |
 | mp #21 시간 단위는 초 | 우리(답 달기) | **코드는 이미 맞음**(`src/js/game-player.js`: `duration`·`hold`를 초로 받고 레이어 전환은 10초에서 자름). 이슈에 확인 답을 달고 닫으면 끝 |
 | mp #22 교체 레이어 설명 추가 | 우리(답 달기) | **새 기능 필요 없음**(MOTIONPAD.md 2.4: 기존 `mp:layer … transition:'none'`로 충분, 16장에 같이 셈). 확인 답을 달고 닫으면 끝 |
 | tw #5 5.6 확정 항목 | — | 끝남(MOTIONPAD.md 5.1·5.6에 반영, tw PR #3). 이슈만 열려 있음 |
@@ -29,6 +30,7 @@
 | 12-14 | tw #17 (PR) | 게임 | 교체 레이어(모자·속옷을 벗길 때 아래 `head`·`base_white_nocut`을 바로 켬, MOTIONPAD.md 2.4) | 머지. 알림 mp #22 |
 | 12-14 | mp #23 | 게임 → 우리 | 요청: 레이어 한도 8 → 16장, 넘으면 `mp:error` | mp PR #24로 반영(`game-layer16.md`), 닫힘. 규격은 tw PR #18(MOTIONPAD.md 2.4)로 머지 |
 | 12-14 | tw #19 (PR) | 게임 | 16장 플레이어로 교체, 1스테이지 `ov_flush` 되살리기 | 열림(위 '남은 것') |
+| 12-15 | tw #20 (PR) · mp #26 | 게임 → 우리 | MOTIONPAD.md 2.4 변경: `ov_` 덧그림은 최대 1장(`ov_afterglow` 없앰, 홍조 `ov_flush`는 HARD 2막 도중 켜서 클리어까지 두고 표정만 `mp:face`로 바꿈, 땀·자국은 그림에 안 넣음). **2막 교체 레이어** 새 개념: 2막 시작 순간 `base_white_act2` 켜고 `base_white_nocut` 끔(둘 다 `transition:'none'`, 16ms 병합으로 한 번에) | tw #20 열림, mp #26 열림. MotionPad 코드 변경 없음 |
 
 ## MotionPad 쪽 관련 문서
 - 구현 계획·기록: `docs/design/game-player-spec.md`(5장 단계), `game-A.md`~`game-EFG.md`, `game-layer16.md`, `sound-material.md`.
