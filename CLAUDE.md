@@ -1,5 +1,5 @@
 # MotionPad 작업 규칙 (세션 시작 시 이 파일과 docs/BLUEPRINT.md만 먼저 읽는다)
-- **현재 위치: 새 세션은 docs/progress/HANDOFF.md(이어받기 문서)부터 읽는다. 작업지시서 A·B·C·D·F·G-1·H와 터치 재작업까지 완료, 초심자 레이아웃(간단 카드·세 걸음 띠·감추기)은 백지화해 원래 1·2·3·4 패널로 되돌림(지향점: 써 보면 익히는 포토샵형 프로그램), 겹치는 기능 정리·몸체/연속 움직임 합병은 사용자 검토 중(실행 금지). 2026-12-10 게임용 플레이어 단계 A~G 완료, 소리 상자·재질 지도 완료(docs/progress/sound-material.md)(game/ = 빌드 결과, 코드 src/js/game-player.js·layers.js, 기록 docs/progress/game-*.md). 단계별 되돌리기 표 backups/README.md.** 디자인 값은 src/css/tokens.css 이름표만 쓴다(docs/DESIGN-RULES.md, 검사 `node tools/design/token_check.js`). 진행 표·개발 방법은 docs/progress/README.md. 재현·기능 시험 `node tools/baseline/fix_check.js [항목]`.
+- **현재 위치: 새 세션은 docs/progress/HANDOFF.md(지금 상태 한 장)부터 읽는다. 앞으로 넣을 것은 docs/progress/BACKLOG.md, tw-game과 주고받은 요청·답은 docs/progress/TW-GAME.md, 옛 이어받기 문서·일지는 docs/progress/history/(따르지 말 것). 단계별 되돌리기 표 backups/README.md.** 디자인 값은 src/css/tokens.css 이름표만 쓴다(docs/DESIGN-RULES.md, 검사 `node tools/design/token_check.js`). 단계별 기록 목록·늘 지키는 규칙은 docs/progress/README.md. 재현·기능 시험 `node tools/baseline/fix_check.js [항목]`.
 - **외부 프로젝트 협업 규칙 (tw-game)**: tw-game 저장소는 읽기만 한다. 커밋·브랜치·PR은 만들지 않고, 요청과 질문은 tw-game 이슈로 남긴다. 연동 규격의 유일한 기준은 tw-game의 docs/MOTIONPAD.md이며, 규격을 바꾸고 싶으면 tw-game 이슈로 제안한다.
 - 최우선 기준: docs/BLUEPRINT.md. 우선순위 = 조작 난이도 > 결과물 완성도 > 경량화.
 - 검토 근거·개발안 상세: docs/REVIEW.md (필요할 때만 읽는다).
@@ -37,5 +37,5 @@
 - [해결 1-A] '이동' 도구는 위치만 이동, 도형 도구에 사각형·손잡이·두 손가락 비율 조절.
 - [해결 3-D] 영상 내보내기: 해상도·비율·화질(0~100)·예상 용량. [해결 3-E] GIF. [해결 3-F] 터치 이펙트(반짝임)·플레이 화면 녹화·이펙트 포함 여부.
 - [확인 점검표 B7] 배경음악 기본 off, 효과음 기본 on. [해결 2-A] 깜빡임 빈도(간격) 옵션.
-- [해결 3-J] 저장 위치 고르기, 큰 그림 원본 저장, 영상 크기 직접 입력·화질 이름표, 눈 6개까지, 플레이 화면 아이콘 색 자동 맞춤. 남은 것: 영상에 배경음악(디자인·실기기 뒤 별도 단계).
+- [해결 3-J] 저장 위치 고르기, 큰 그림 원본 저장, 영상 크기 직접 입력·화질 이름표, 눈 6개까지, 플레이 화면 아이콘 색 자동 맞춤. 영상에 배경음악은 2026-11-16 '영상에 소리'로 해결.
 - [해결 2-F] 청사진 '선택영역 목록'의 경계 흐림 = 영역별 '경계 부드러움'(1. 영역 ▸경계). 몸체 경계 흐림(전체 1개)과는 별개라 둘 다 둔다.

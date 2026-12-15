@@ -40,6 +40,10 @@
 | 게임판 E·F·G | `56e0eda` | 플레이어 빌드·장면 내보내기·브리지·시험 (직전 = `b7e0b07`) | `docs/progress/game-EFG.md` |
 | 게임 장면 효과음 파일 | `7d842a4` | 불러온 효과음 파일을 장면에 담고 게임판이 받아 씀 (직전 = `927c46f`) | `docs/progress/game-EFG.md` |
 | 소리 상자·재질 지도 | `763cc84` | 내 소리 여러 개·재질 칠·레이어 재질·터치 알림 material·layer (직전 = `b8a54e7`) | `docs/progress/sound-material.md` |
+| 새 영역이 몸체로 바뀌던 버그 (PR #18) | `5c42828` | 범위 막대를 움직이면 몸체 모양이 바뀌던 문제 (직전 = `92a51e2`) | `docs/progress/outfit-panel.md` |
+| 착장 레이어 5번 칸 (PR #18) | `edc5c40` | 팝업 → 오른쪽 '5. 착장 레이어' 칸 (직전 = `5c42828`) | `docs/progress/outfit-panel.md` |
+| 옷 위 빨개짐·갈라짐 빼기 (PR #19) | `850ea32` | 옷 레이어가 덮은 곳엔 맞은 자리 표시 없음 (직전 = `a044b8d`) | `docs/progress/sound-material.md` |
+| 안경 깜빡임 (PR #20) | `cf2ad28` | 눈 조각을 맨몸 그림으로 만들고 레이어를 얹음 (직전 = `5240eaf`) | `docs/progress/sound-material.md` |
 | 레이어 한도 16장 | `229e814` | LAYER_MAX 8→16, 넘는 장면 mp:error (직전 = `9782696`) | `docs/progress/game-layer16.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
