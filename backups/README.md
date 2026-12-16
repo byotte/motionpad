@@ -49,6 +49,7 @@
 | AI 명령 창구 1판 | (이 PR) | 저장 내용 함수 분리 + ai-api.js + tools/ai | `docs/progress/ai-control.md` |
 | skin 레이어 붉어짐 | `d633737` | skin 재질 레이어는 빨개짐을 막지 않음 (직전 = `7acca5a`) | `docs/progress/sound-material.md` |
 | 영역의 소속 레이어 | `7610c95` | 영역이 소속 레이어가 보일 때만 움직이고 터치 (직전 = `fea7714`) | `docs/progress/zone-layer.md` |
+| 눈물이 숨쉬기 따라가기 | `ebe3d4e` | 얼굴 이펙트(눈물 등)가 그림 전체 숨쉬기·흔들림을 따라감, mp #34 (직전 = `00779d7`) | `docs/progress/TW-GAME.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
