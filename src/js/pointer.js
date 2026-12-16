@@ -1,10 +1,12 @@
-function hit(x,y){
+// edit=true(편집 화면에서 영역 고르기): 숨긴 영역만 건너뛴다. 그 밖(터치): 쉬는 영역과 소속 레이어가 덮인 자리도 건너뛴다(layers.js 소속 레이어).
+function hit(x,y,edit){
  if(maskDirty)updateMasks();
  const px=clamp(Math.floor(x*TILE),0,TILE-1),py=clamp(Math.floor(y*TILE),0,TILE-1);
  const alpha=(py*TILE+px)*4+3;
  for(let i=zones.length-1;i>=0;i--){
-  if(zones[i].hidden)continue;
-  if(rawMaskPixels[i]?.[alpha]>=128)return zones[i];
+  const z=zones[i];
+  if(edit?z.hidden:zoneOff(z))continue;
+  if(rawMaskPixels[i]?.[alpha]>=128&&(edit||zoneOpenAt(z,py*TILE+px)))return z;
  }
  return null;
 }
@@ -156,7 +158,7 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
   if(mode==='faceBrow'||mode==='faceEar'){gesture={type:mode,points:[[p.x,p.y]],last:p};return}
   if(mode==='pivot'||mode==='extraPivot'){placePivot(getSelected(),p,mode==='extraPivot');return}
   if(mode==='edit'){
-    const z=hit(p.x,p.y);if(z){selected=z.id;gesture=z.locked?null:{type:'move',id:z.id,start:p,origin:snap(z)};updateUI()}// 되돌리기 기록은 실제로 움직일 때 남긴다
+    const z=hit(p.x,p.y,true);if(z){selected=z.id;gesture=z.locked?null:{type:'move',id:z.id,start:p,origin:snap(z)};updateUI()}// 되돌리기 기록은 실제로 움직일 때 남긴다
     else{selected=null;gesture=null;updateUI()}return;
   }
   if(mode==='brush'||mode==='erase'){

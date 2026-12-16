@@ -224,7 +224,7 @@ function faceActive(){
  if(gameFaceTemp){const a=gameFaceTempAmount();if(a>0){add(gameFaceTemp.ref,a,'touch');idleFace.lastTouch=elapsed}}
  for(let k=0;k<faces.length;k++)if(gameFxActive(k)&&!per.has(k))per.set(k,{base:new Map(),touch:new Map()});// 게임 외부 FX만 있는 얼굴도 그린다
  for(const z of zones){
-  if(z.hidden)continue;
+  if(zoneOff(z))continue;
   if(z.auto&&z.autoFace){const beat=Math.abs(MotionPhysics.wave(elapsed*1.18*(z.autoSpeed||1),z.phase));add(z.autoFace,z.autoFaceAmt/100*(z.autoEnv??1)*(.82+.18*beat),'base')}
   // G-1: 쓰다듬는 동안 표정이 0.5초에 걸쳐 올라와 머물고, 손을 떼면 1.5초에 풀린다(실행 중 값, 저장 안 함)
   if(z.strokeFace){

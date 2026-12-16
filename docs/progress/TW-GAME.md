@@ -17,6 +17,7 @@
 | mp #21 시간 단위는 초 | 우리(답 달기) | **코드는 이미 맞음**(`src/js/game-player.js`: `duration`·`hold`를 초로 받고 레이어 전환은 10초에서 자름). 이슈에 확인 답을 달고 닫으면 끝 |
 | mp #22 교체 레이어 설명 추가 | 우리(답 달기) | **새 기능 필요 없음**(MOTIONPAD.md 2.4: 기존 `mp:layer … transition:'none'`로 충분, 16장에 같이 셈). 확인 답을 달고 닫으면 끝 |
 | tw #5 5.6 확정 항목 | — | 끝남(MOTIONPAD.md 5.1·5.6에 반영, tw PR #3). 이슈만 열려 있음 |
+| tw #22 영역의 소속 레이어 규칙 한 줄 | 게임 쪽 답 | **열림(12-16).** 게임 코드 변경 없음. MOTIONPAD.md에 "게임이 켰고(`mp:zone`) 소속 레이어가 보일 때만 반응" 문장을 넣자는 제안 |
 | 실기기 확인(폴드 8) | 사용자 | 게임판 무게·첫 터치 효과음 지연·16장 메모리 |
 
 ## 주고받은 기록 (오래된 순)
@@ -31,6 +32,7 @@
 | 12-14 | mp #23 | 게임 → 우리 | 요청: 레이어 한도 8 → 16장, 넘으면 `mp:error` | mp PR #24로 반영(`game-layer16.md`), 닫힘. 규격은 tw PR #18(MOTIONPAD.md 2.4)로 머지 |
 | 12-14 | tw #19 (PR) | 게임 | 16장 플레이어로 교체, 1스테이지 `ov_flush` 되살리기 | 열림(위 '남은 것') |
 | 12-15 | tw #20 (PR) · mp #26 | 게임 → 우리 | MOTIONPAD.md 2.4 변경: `ov_` 덧그림은 최대 1장(`ov_afterglow` 없앰, 홍조 `ov_flush`는 HARD 2막 도중 켜서 클리어까지 두고 표정만 `mp:face`로 바꿈, 땀·자국은 그림에 안 넣음). **2막 교체 레이어** 새 개념: 2막 시작 순간 `base_white_act2` 켜고 `base_white_nocut` 끔(둘 다 `transition:'none'`, 16ms 병합으로 한 번에) | tw #20 열림, mp #26 열림. MotionPad 코드 변경 없음 |
+| 12-16 | tw #22 | 우리 → 게임 | 제안: 영역의 소속 레이어(`layer`). 게임이 켰고 소속 레이어가 보일 때만 반응, 덮인 자리는 아래 영역이 받음. 게임 코드 변경 없음 | 열림 (`zone-layer.md`) |
 
 ## MotionPad 쪽 관련 문서
 - 구현 계획·기록: `docs/design/game-player-spec.md`(5장 단계), `game-A.md`~`game-EFG.md`, `game-layer16.md`, `sound-material.md`.
