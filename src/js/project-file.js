@@ -7,6 +7,26 @@ let projectSaveInProgress=false;
 // 지원하지 않으면(폰 브라우저 등) 지금까지처럼 내려받기로 저장한다.
 let projectFileHandle=null;
 const canPickSaveLocation=typeof window.showSaveFilePicker==='function';
+// 저장 파일 내용(저장하기·AI 명령 창구가 같이 쓴다). 설정은 파일을 읽기 전에 먼저 붙잡아 둔다.
+async function projectData(requestedName=projectName,image=imgBlob,audio=audioBlob,sfx=sfxBlob){
+    const snapshot=JSON.stringify({
+      format:'motionpad-project',
+      version:2,
+      editorVersion:'1.0.0',
+      audioName,sfxName,
+      savedAt:new Date().toISOString(),
+      extra:{...extraState(),projectName:requestedName},
+      zones:zones.map(clean)
+    });
+    const data=JSON.parse(snapshot),layerSave=layersForSave(),soundSave=soundsForSave();
+    data.image=await toDataURL(image);
+    data.audio=audio?await toDataURL(audio):null;
+    if(sfx)data.sfx=await toDataURL(sfx);
+    data.extra.sounds=await soundsAsData(soundSave);// 12-10 소리 상자
+    // 착장 레이어가 있으면 판 3(옛 편집기는 열지 않는다 = 레이어를 모르고 덮어쓰지 않게)
+    if(layerSave.length){data.version=3;data.extra.layers=await Promise.all(layerSave.map(async l=>({...l,blob:await toDataURL(l.blob)})))}
+    return data;
+}
 async function saveProject(requestedName=projectName,pickLocation=false){
   if(projectSaveInProgress)return;
   if(!imgBlob){setStatus('먼저 이미지를 열어 주세요.');return}
@@ -29,23 +49,7 @@ async function saveProject(requestedName=projectName,pickLocation=false){
     const image=imgBlob;
     const audio=audioBlob,sfx=sfxBlob;
     const name=safeProjectFilename(requestedName);
-    // Capture project settings before the asynchronous file reads.
-    const snapshot=JSON.stringify({
-      format:'motionpad-project',
-      version:2,
-      editorVersion:'1.0.0',
-      audioName,sfxName,
-      savedAt:new Date().toISOString(),
-      extra:{...extraState(),projectName:requestedName},
-      zones:zones.map(clean)
-    });
-    const data=JSON.parse(snapshot),layerSave=layersForSave(),soundSave=soundsForSave();
-    data.image=await toDataURL(image);
-    data.audio=audio?await toDataURL(audio):null;
-    if(sfx)data.sfx=await toDataURL(sfx);
-    data.extra.sounds=await soundsAsData(soundSave);// 12-10 소리 상자
-    // 착장 레이어가 있으면 판 3(옛 편집기는 열지 않는다 = 레이어를 모르고 덮어쓰지 않게)
-    if(layerSave.length){data.version=3;data.extra.layers=await Promise.all(layerSave.map(async l=>({...l,blob:await toDataURL(l.blob)})))}
+    const data=await projectData(requestedName,image,audio,sfx);
     const file=new Blob([JSON.stringify(data)],{type:'application/json'});
     if(handle){
       if(file.size>MAX_PROJECT_BYTES)throw Error(`프로젝트 파일이 ${MAX_PROJECT_LABEL}를 넘습니다. 이미지나 음악 용량을 줄여 주세요.`);
