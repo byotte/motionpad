@@ -28,6 +28,7 @@
 | `openImage(dataURL, 이름)` | 그림 열기(새 그림처럼 설정 초기화) |
 | `ellipse / polygon / wand` | 영역 만들기. `op:'add'·'subtract'`+`zone`으로 있는 영역에 더하기·빼기. 마술봉은 `range` 생략 시 앱이 고르는 값 |
 | `set(영역, {preset, pivot, name, 세기 값…})` | 프리셋 적용 → 값 바꾸기. 축이 필요한 프리셋은 붙은 쪽에 자동 축. 속성표(ZONE_FIELDS)에 없는 값은 거절 |
+| `select(영역)` | 영역 고르기(편집 화면에 그 영역 윤곽이 보인다) |
 | `remove(영역)`, `base(영역)` | 지우기, 몸체 지정 |
 | `ambient({breath, sway, enabled})` | 전체 숨·흔들림 |
 | `blink({eyes:[{left,right,top,bottom}], speed, interval})` | 눈 깜빡임(눈꼬리 둘, 윗·아랫눈꺼풀 가운데) |
@@ -80,3 +81,9 @@ node tools/ai/mp.js --project 작업.motionpad.json [--image 고양이.png] --do
 
 ## 6. 외부 검토 반영 (2026-12-16, 제미나이 의견)
 네 가지 모두 받아들였다. ① 레이어 자리·크기·각도 → `layer` 인자와 `layerRemove`(앱 레이어 형식은 안 바꾸고 창구 안에서 그림 판에 얹어 넘김). ② 확대 격자 → `zoomShot`. ③ 상주 방식 → 1~6단계는 지금 방식, 코드는 세션 묶음으로 짜서 MCP 때 전환. ④ 잔상 사진 → 받아들이고 차이 지도·숫자를 더했다(그림을 눈으로 보는 것보다 숫자가 정확해서).
+
+## 7. 1판 결과 (2026-12-16)
+- 만든 것: `src/js/ai-api.js`(창구), `tools/ai/mp.js`(명령 도구, Session 묶음), `tools/ai/check.js`(시험 8항목). 시험: check·fix_check·bridge_check·token_check·build --check 모두 통과.
+- 고양이 시나리오(직접 그린 시험 고양이, 리본은 따로 그린 그림을 얹음): 두 번 실행으로 완성. 1회차에 마술봉이 꼬리 끝 동그라미를 빠뜨린 걸 사진으로 보고 2회차에 `wand op:add`로 메움 — 계획한 '찍고 보고 고치기'가 실제로 돌았다.
+- 알게 된 것: 편집 화면 사진은 고른 영역만 윤곽이 보여서 `select`를 더했다. 잔상 차이 숫자는 전체 숨이 켜져 있으면 윤곽 전체가 잡히므로, 한 영역만 재려면 숨을 잠깐 끄고 찍는 게 정확하다.
+- 다음: MCP(상주 방식). 그 전에 사용자가 결과 프로젝트를 열어 보고 명령 목록에 더할 것을 정한다.

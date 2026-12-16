@@ -46,6 +46,7 @@
 | 안경 깜빡임 (PR #20) | `cf2ad28` | 눈 조각을 맨몸 그림으로 만들고 레이어를 얹음 (직전 = `5240eaf`) | `docs/progress/sound-material.md` |
 | 레이어 한도 16장 | `229e814` | LAYER_MAX 8→16, 넘는 장면 mp:error (직전 = `9782696`) | `docs/progress/game-layer16.md` |
 | (AI 명령 창구 시작 전) | `04843af` | 1스테이지 내보내기 목록까지의 main. 배포본 사본 `motionpad-2026-12-16-before-ai-control.html` | `docs/progress/ai-control.md` |
+| AI 명령 창구 1판 | (이 PR) | 저장 내용 함수 분리 + ai-api.js + tools/ai | `docs/progress/ai-control.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
