@@ -45,9 +45,13 @@
 | 옷 위 빨개짐·갈라짐 빼기 (PR #19) | `850ea32` | 옷 레이어가 덮은 곳엔 맞은 자리 표시 없음 (직전 = `a044b8d`) | `docs/progress/sound-material.md` |
 | 안경 깜빡임 (PR #20) | `cf2ad28` | 눈 조각을 맨몸 그림으로 만들고 레이어를 얹음 (직전 = `5240eaf`) | `docs/progress/sound-material.md` |
 | 레이어 한도 16장 | `229e814` | LAYER_MAX 8→16, 넘는 장면 mp:error (직전 = `9782696`) | `docs/progress/game-layer16.md` |
+| (AI 명령 창구 시작 전) | `04843af` | 1스테이지 내보내기 목록까지의 main. 배포본 사본 `motionpad-2026-12-16-before-ai-control.html` | `docs/progress/ai-control.md` |
+| AI 명령 창구 1판 | (이 PR) | 저장 내용 함수 분리 + ai-api.js + tools/ai | `docs/progress/ai-control.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 
 새 단계(C 이후)가 끝날 때마다 이 표에 한 줄씩 더한다.
+
+AI 명령 창구(2026-12-16~)를 통째로 버리려면: 배포본은 `backups/motionpad-2026-12-16-before-ai-control.html`을 `motionpad.html`로 복사, 소스는 `git revert`로 위 표의 AI 단계 커밋을 아래에서 위 순서로(또는 PR을 합치지 않으면 흔적이 없다). 앱 쪽 손대는 곳은 새 파일 `src/js/ai-api.js`와 `project-file.js`의 저장 내용 함수 분리 하나뿐이다.
 
 시험판을 채택하지 않으면: main에서 `motionpad-face-draft.html`을 지우고 가지 `face-draft`를 지우면 흔적이 없다.
