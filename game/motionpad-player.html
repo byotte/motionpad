@@ -7680,6 +7680,17 @@ const aiApi=(()=>{
   const made=zones.find(z=>!before.has(z.id))||getSelected();
   updateUI();return made;
  }
+ // 테두리선 포함: 잡힌 곳에서 바깥으로 steps칸(384 격자)까지, 선화(가는 어두운 선)인 칸만 넓힌다. 바탕으로는 번지지 않는다.
+ function growToLines(bits,steps){
+  const S=selectionSource,lines=S.lines??=lineArtMask(S.raw,S.width,S.height);
+  const src=i=>Math.min(S.height-1,Math.floor(((i/TILE|0)+.5)*S.height/TILE))*S.width+Math.min(S.width-1,Math.floor((i%TILE+.5)*S.width/TILE));
+  const isLine=i=>{const k=src(i),r=S.raw;return lines[k]||(.3*r[k*4]+.59*r[k*4+1]+.11*r[k*4+2])<90};
+  let edge=[];for(let i=0;i<bits.length;i++)if(bits[i])edge.push(i);
+  for(let s=0;s<steps&&edge.length;s++){const next=[];
+   for(const i of edge){const x=i%TILE;for(const j of [x>0?i-1:-1,x<TILE-1?i+1:-1,i-TILE,i+TILE])if(j>=0&&j<bits.length&&!bits[j]&&isLine(j)){bits[j]=1;next.push(j)}}
+   edge=next}
+  return bits;
+ }
  function nameZone(z,name){if(name){z.name=String(name).slice(0,26);updateUI();scheduleSave()}}
  const api={
   version:1,
@@ -7707,13 +7718,16 @@ const aiApi=(()=>{
    nameZone(z,name);return zoneInfo(z);
   },
   // 마술봉: (x,y)를 찍어 비슷한 색·선화 안쪽을 잡는다. range(0~255)를 안 주면 앱이 고르는 값.
-  async wand({x,y,range,name,op='new',zone}={}){
+  // outline: true면 둘레 테두리선까지 포함(움직이는 부위: 꼬리·귀·머리카락 — 선이 따라 움직여야 한다), 숫자면 넓힐 칸 수(기본 5).
+  //   터치만 받는 부위(볼 등)는 안쪽만 잡아도 된다.
+  async wand({x,y,range,name,op='new',zone,outline=false}={}){
    need();if(!selectionSource)prepareSelection();
    const map=await new Promise((ok,fail)=>{const t=setTimeout(()=>fail(Error('마술봉 계산이 너무 오래 걸립니다.')),20000);
     requestSelection('wand',{seed:selectionIndex(clamp(x,0,1),clamp(y,0,1))},m=>{clearTimeout(t);ok(m)})});
    const used=range==null?initialWandRange(map,wandPreferredRange):clamp(Math.round(range),1,255);
    const preview=selectionPreview(map,c=>c<=wandLimit(used));
    if(!preview.count)throw Error('잡힌 곳이 없습니다. range를 넓혀 보세요.');
+   if(outline)growToLines(preview.bits,outline===true?5:clamp(Math.round(outline),1,20));
    const z=withTarget(zone,op,()=>applySelectionBits(preview.bits));nameZone(z,name);
    return {...zoneInfo(z),range:used,picked:r3(preview.count/preview.bits.length)};
   },

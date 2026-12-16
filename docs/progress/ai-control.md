@@ -26,7 +26,7 @@
 |---|---|
 | `info()` | 그림 크기, 영역(이름·자리 상자·면적·프리셋·축), 전체 움직임, 눈 수, 레이어 |
 | `openImage(dataURL, 이름)` | 그림 열기(새 그림처럼 설정 초기화) |
-| `ellipse / polygon / wand` | 영역 만들기. `op:'add'·'subtract'`+`zone`으로 있는 영역에 더하기·빼기. 마술봉은 `range` 생략 시 앱이 고르는 값 |
+| `ellipse / polygon / wand` | 영역 만들기. 마술봉 `outline:true` = 둘레 테두리선까지(움직이는 부위는 켠다, 터치만 받는 부위는 안쪽만으로 충분). `op:'add'·'subtract'`+`zone`으로 있는 영역에 더하기·빼기. 마술봉은 `range` 생략 시 앱이 고르는 값 |
 | `set(영역, {preset, pivot, name, 세기 값…})` | 프리셋 적용 → 값 바꾸기. 축이 필요한 프리셋은 붙은 쪽에 자동 축. 속성표(ZONE_FIELDS)에 없는 값은 거절 |
 | `select(영역)` | 영역 고르기(편집 화면에 그 영역 윤곽이 보인다) |
 | `remove(영역)`, `base(영역)` | 지우기, 몸체 지정 |
