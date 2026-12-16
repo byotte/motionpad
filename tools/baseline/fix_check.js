@@ -206,6 +206,63 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((150,150,150,255),(200,500,600,
     await page.context().close();
   },
 
+  // 12-16 영역의 소속 레이어: 그 레이어가 보일 때만 터치·움직임. 위 레이어가 덮은 자리는 아래 영역이 받고, 다 덮이면 쉰다.
+  // 터치 파일에는 지금 모습을 굽고, 레이어 ID를 바꾸면 따라가고, 레이어를 지우면(확인창) 본체 소속으로 돌아간다. 저장 파일에 담긴다.
+  async zl(browser) {
+    const BASE = path.join(OUT, 'zl-base.png'), MOLE = path.join(OUT, 'zl-mole.png'), CLOTH = path.join(OUT, 'zl-cloth.png'), COAT = path.join(OUT, 'zl-coat.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((200,200,200,255),(200,100,600,900));b.save(sys.argv[1])
+m=Image.new("RGBA",(800,1000),(0,0,0,0));m.paste((60,40,40,255),(370,610,430,690));m.save(sys.argv[2])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((150,150,150,255),(200,650,600,900));c.save(sys.argv[3])
+k=Image.new("RGBA",(800,1000),(0,0,0,0));k.paste((90,90,160,255),(200,500,600,900));k.save(sys.argv[4])`, BASE, MOLE, CLOTH, COAT]);
+    const page = await newPage(browser), log = [], D = 'window.MotionPadDebug.dev';
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', name: 'body', x: .5, y: .5, rx: .25, ry: .4 }), Object.assign({}, ZONE, { id: 'b', name: 'mole', x: .5, y: .65, rx: .06, ry: .05 })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'zl');
+    const ev = (f, a) => page.evaluate(f, a);
+    const rowHidden0 = await ev(() => { document.querySelectorAll('#zoneList .zoneItem')[1].click(); return document.getElementById('zoneLayerRow').hidden; });
+    await ev(() => document.getElementById('menuLayers').click());
+    for (const [f, n] of [[MOLE, 1], [CLOTH, 2]]) { await page.setInputFiles('#layerFile', f); await page.waitForFunction(n => window.MotionPadDebug.dev.layers().length === n, n); await page.waitForTimeout(400); }
+    const opts = await ev(() => { const r = document.getElementById('zoneLayerRow'); return r.hidden ? null : [...document.querySelectorAll('#zoneLayerInput option')].map(o => o.value); });
+    await ev(() => { const s = document.getElementById('zoneLayerInput'); s.value = 'zl-mole'; s.dispatchEvent(new Event('change')); }); await rafs(page, 4);
+    const state = () => ev(() => { const d = window.MotionPadDebug.dev; return { up: d.hitName(.5, .62), down: d.hitName(.5, .68), rest: d.resting().join(), dim: document.querySelectorAll('#zoneList .zoneItem')[1].classList.contains('zoneResting') }; });
+    const eye = id => ev(id => document.querySelector(`#layerList .layerEye input[aria-label^="${id} "]`).click(), id);
+    const s1 = await state(); log.push('일부 덮임 ' + JSON.stringify(s1));
+    await eye('zl-mole'); await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(500); await rafs(page, 3);
+    const s2 = await state(); log.push('점 끔 ' + JSON.stringify(s2));
+    await eye('zl-mole'); await page.waitForFunction(() => window.MotionPadDebug.dev.layers()[0].visible); await page.waitForTimeout(500);
+    await page.setInputFiles('#layerFile', COAT); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 3); await page.waitForTimeout(500); await rafs(page, 3);
+    const s3 = await state(); log.push('외투로 다 덮임 ' + JSON.stringify(s3));
+    const tzCovered = (await ev(() => window.MotionPadDebug.dev.touchZones()))[1];
+    await eye('zl-coat'); await page.waitForFunction(() => !window.MotionPadDebug.dev.layers()[2].visible); await page.waitForTimeout(500); await rafs(page, 3);
+    const s4 = await state(); log.push('외투 벗음 ' + JSON.stringify(s4));
+    const tzPart = (await ev(() => window.MotionPadDebug.dev.touchZones()))[1];
+    const [dl] = await Promise.all([page.waitForEvent('download'), ev(() => document.getElementById('backupBtn').click())]);
+    const saved = path.join(OUT, 'zl-saved.motionpad.json'); await dl.saveAs(saved);
+    const sd = JSON.parse(fs.readFileSync(saved, 'utf8')), fileOk = sd.zones[1].layer === 'zl-mole' && sd.zones[0].layer === '' && !('layerOpen' in sd.zones[1]);
+    // 레이어 ID 바꾸기 → 따라감, 지우기 → 확인창에 영역 이름, 본체로
+    await ev(() => { const i = document.querySelector('#layerList .layerEye input[aria-label^="zl-mole "]').closest('.layerRow').querySelector('.layerId'); i.value = 'dot'; i.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
+    const renamed = (await ev(() => window.MotionPadDebug.dev.zoneLayers()))[1];
+    await ev(() => document.querySelector('#layerList .layerEye input[aria-label^="dot "]').closest('.layerRow').querySelector('.layerSub .btn').click());
+    await page.waitForSelector('#confirmDialog[open]'); const msg = await ev(() => document.getElementById('confirmMessage').textContent);
+    await page.click('#confirmOk'); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 2); await page.waitForTimeout(500);
+    const afterDel = (await ev(() => window.MotionPadDebug.dev.zoneLayers()))[1], s5 = await state();
+    // 터치 파일처럼 구운 영역(레이어 없음)을 열면 덮였던 자리는 여전히 아래 영역이 받는다
+    const tz = await ev(() => window.MotionPadDebug.dev.touchZones());
+    await openProject(page, project(dataURL(BASE), [tz[0], Object.assign({}, tz[1], { layerOpen: tzPart.layerOpen })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'zl-touch');
+    const s6 = await ev(() => { const d = window.MotionPadDebug.dev; return { up: d.hitName(.5, .62), down: d.hitName(.5, .68) }; });
+    log.push(`소속 칸 처음 숨김 ${rowHidden0} · 칸 ${opts} · 터치 파일(덮임) hidden ${tzCovered.hidden} layer '${tzCovered.layer}' · 터치 파일(일부) runs ${tzPart.layerOpen?.length} hidden ${tzPart.hidden} · 저장 ${fileOk} · 이름 바꿈 ${renamed} · 삭제 뒤 '${afterDel}' ${JSON.stringify(s5)} · 구운 영역 ${JSON.stringify(s6)}`);
+    const ok = rowHidden0 && opts && opts.join() === ',zl-cloth,zl-mole'
+      && s1.up === 'mole' && s1.down === 'body' && !s1.rest && !s1.dim
+      && s2.up === 'body' && s2.rest === 'mole' && s2.dim
+      && s3.up === 'body' && s3.rest === 'mole' && s3.dim
+      && s4.up === 'mole' && s4.down === 'body' && !s4.rest && !s4.dim
+      && tzCovered.hidden === true && tzCovered.layer === '' && tzPart.hidden === false && tzPart.layerOpen?.length > 0
+      && fileOk && renamed === 'dot' && /mole/.test(msg) && /본체/.test(msg) && afterDel === '' && s5.up === 'mole' && s5.down === 'mole' && s6.up === 'mole' && s6.down === 'body' && !page.errors.length;
+    report('zl', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 12-16 skin 재질을 고른 레이어는 붉어짐을 막지 않는다(옷 위에 얹어도 맨 위가 정함). 재질 이름을 바꾸면 바로 반영
   async redskin(browser) {
     const BASE = path.join(OUT, 'rs-base.png'), CLOTH = path.join(OUT, 'rs-cloth.png'), HEAD = path.join(OUT, 'rs-head.png');

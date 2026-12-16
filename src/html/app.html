@@ -21,6 +21,7 @@
 <div class="empty" id="noZone">그림에서 영역을 선택하거나 그려 주세요.<i class="helpMark" hidden data-help-short="두 손가락: 도형은 모양 조절, 그 밖엔 화면 이동." data-help="‘도형’ 도구에서는 두 손가락으로 선택한 도형의 크기·비율·기울기를 바꿉니다. 그 외 도구에서는 두 손가락으로 화면을 확대하거나 옮깁니다."></i></div>
 <div id="editFields" hidden>
 <div class="field"><div class="fieldhead"><label for="nameInput">영역 이름</label></div><div class="nameRow"><input type="text" id="nameInput" maxlength="26" autocomplete="off"><label class="lockToggle" title="잠금: 실수로 고치지 않게 이 영역을 잠급니다"><input type="checkbox" id="lockedInput" aria-label="잠금"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></label></div></div>
+<div class="field" id="zoneLayerRow" hidden><div class="fieldhead"><label for="zoneLayerInput">소속</label><i class="helpMark" hidden data-help-short="레이어 소속 영역은 그 레이어가 보일 때만 반응합니다." data-help="본체: 지금처럼 늘 움직이고 터치됩니다.&#10;레이어: 그 착장 레이어가 켜져 실제로 보일 때만 움직이고 터치됩니다. 레이어를 끄면 영역은 쉬고, 그 위를 다른 레이어(옷)가 덮은 자리는 위쪽이 터치를 받습니다. 거의 다 덮이면 영역도 쉽니다. 쉬는 영역은 목록에서 흐리게 보입니다."></i></div><select id="zoneLayerInput"></select></div>
 <div class="baseButtons"><button class="btn" id="markBaseBtn" type="button" title="몸체는 그림에서 크게 움직일 바탕(예: 인물 전체)입니다. ‘3. 몸체 움직이기’가 몸체에 적용됩니다">이 영역을 몸체로 지정</button><span id="baseHint" class="micro"></span>
  <label class="toggle" id="baseClipRow" hidden title="원래 모양을 지우지 않으며, 끄면 되돌아옵니다"><input id="baseClipInput" type="checkbox">자동 크롭 · 다른 영역을 몸체 안으로 제한</label></div>
 </div>

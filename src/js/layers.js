@@ -126,14 +126,19 @@ function paintLayers(){
   };vis.append(vc);vis.insertAdjacentHTML('beforeend','<svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg>');
   const th=document.createElement('canvas');th.className='layerThumb';paintLayerThumb(th,l);
   const id=document.createElement('input');id.type='text';id.className='layerId';id.value=l.id;id.spellcheck=false;id.setAttribute('aria-label','레이어 ID(게임과 약속한 이름)');id.title='게임과 약속한 이름(영문·숫자·_)';
-  id.onchange=()=>{const v=uniqueLayerId(layerId(id.value,l.id),l);if(v===l.id){id.value=v;return}layerEdit(()=>{l.id=v},false)};
+  id.onchange=()=>{const v=uniqueLayerId(layerId(id.value,l.id),l);if(v===l.id){id.value=v;return}const owned=zones.filter(z=>z.layer===l.id);layerEdit(()=>{l.id=v;for(const z of owned)z.layer=v},false);if(owned.length)updateUI()};// 소속 영역도 새 ID로
   const init=document.createElement('label');init.className='toggle layerInit';init.title='게임을 시작할 때 이 레이어가 보이는지';
   const ic=document.createElement('input');ic.type='checkbox';ic.checked=l.initial;ic.onchange=()=>layerEdit(()=>{l.initial=ic.checked},false);
   init.append(ic,'시작 때 보임');
   const btn=(text,label,fn,off)=>{const b=document.createElement('button');b.type='button';b.className='btn layerBtn';b.textContent=text;b.title=b.ariaLabel=label;b.disabled=!!off;b.onclick=fn;return b};
   const up=btn('▲','앞으로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i+1,0,l)}),i===n-1);
   const down=btn('▼','뒤로',()=>layerEdit(()=>{outfitLayers.splice(i,1);outfitLayers.splice(i-1,0,l)}),i===0);
-  const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
+  const del=btn('삭제','레이어 삭제',async()=>{
+   const owned=zones.filter(z=>z.layer===l.id);// 12-16: 이 레이어 소속 영역은 본체 소속으로 돌아간다
+   const more=owned.length?` 이 레이어 소속 영역 ${owned.map(z=>`‘${z.name}’`).join(', ')}은(는) 본체 소속으로 돌아가 늘 움직이고 터치됩니다.`:'';
+   if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요?${more} 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;
+   layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l);for(const z of owned)z.layer=''});if(owned.length)updateUI();
+  });
   const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down);
   // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
   const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리). skin으로 시작하는 재질이면 맞은 자리 빨개짐이 이 레이어에도 생김';
@@ -142,6 +147,7 @@ function paintLayers(){
   const sub=document.createElement('div');sub.className='layerSub';sub.append(init,mat,del);
   row.append(vis,th,id,btns,sub);return row;
  }));
+ paintZoneLayerRow(getSelected());// '1. 영역'의 소속 칸도 레이어 목록에 맞춘다
 }
 // 파일 메뉴 '착장 레이어' = 오른쪽 '5. 착장 레이어' 칸을 펼쳐 보여 준다(12-12, 팝업이던 것을 칸으로 옮김)
 function openLayerPanel(){
@@ -262,3 +268,61 @@ async function exportGameScene(){
  finally{btn.disabled=false}
 }
 $('menuGameScene').onclick=()=>{document.querySelectorAll('nav details[open]').forEach(d=>d.open=false);exportGameScene()};
+
+// ── 영역의 소속 레이어(12-16 사용자 결정, BACKLOG 2-1) ──
+// 영역마다 '소속'(z.layer = 레이어 ID, ''= 본체)을 하나 둔다. 본체 소속은 지금과 같다. 레이어 소속 영역은 그 레이어가 실제로 보일 때만 산다.
+//  · 소속 레이어가 꺼져 있으면 영역은 통째로 쉰다(숨긴 영역처럼 움직이지도 터치를 받지도 않는다. 손가락은 아래 영역이 받는다).
+//  · 켜져 있어도 그보다 위에 보이는 레이어(옷)가 덮은 자리는 터치를 받지 않는다(위쪽 영역이 받는다).
+//  · 영역이 거의 다 덮이면(보이는 곳이 영역의 3% 이하) 꺼진 것과 똑같이 쉰다. 일부만 덮이면 움직임은 그대로, 보이는 곳만 터치된다.
+// 덮임은 레이어마다 들고 있는 불투명 지도(materials.js layerAlpha, 384 격자)로 센다. 터치 파일은 레이어가 그림에 합쳐지므로 내보낼 때 굽는다(touchZone).
+const LAYER_REST_OPEN=.03;
+let layerRest={sig:'',map:new Map()},layerRestPaint=false;
+function layerStackSig(){return outfitLayers.map(l=>l.id+(l.visible?':'+(layerAlpha.get(l.key)?.sig===[l.x,l.y,l.w,l.h].join()?layerAlpha.get(l.key).sig:'?'):'')).join('|')}
+// {rest, open(TILE×TILE, 1=터치 받는 자리) 또는 null(전부)} · 소속이 없거나 소속 레이어가 없으면 null
+function layerRestState(z){
+ if(!z?.layer)return null;
+ const L=outfitLayers.find(l=>l.id===z.layer);if(!L)return null;
+ const sig=layerStackSig();if(layerRest.sig!==sig)layerRest={sig,map:new Map()};
+ const px=rawMaskPixels[zones.indexOf(z)];
+ const old=layerRest.map.get(z.id);if(old&&old.px===px&&old.layer===z.layer)return old;
+ let rest=!L.visible,open=null;
+ if(!rest){
+  const above=outfitLayers.slice(outfitLayers.indexOf(L)+1).filter(l=>l.visible&&layerAlpha.get(l.key)?.sig===[l.x,l.y,l.w,l.h].join());
+  if(above.length){
+   open=new Uint8Array(TILE*TILE).fill(1);for(const l of above){const a=layerAlpha.get(l.key).data;for(let i=0;i<a.length;i++)if(a[i])open[i]=0}
+   if(px){let n=0,k=0;for(let i=0;i<open.length;i++)if(px[i*4+3]>=128){n++;if(open[i])k++}rest=n>0&&k<=n*LAYER_REST_OPEN}
+  }
+ }
+ const e={px,layer:z.layer,rest,open};layerRest.map.set(z.id,e);
+ if(!old||old.rest!==rest)queueZoneRestPaint();
+ return e;
+}
+// 지금 쉬는 영역인가(숨긴 영역 포함). 움직임·터치·빈자리 채우기·표정 모두 이것을 본다.
+function zoneOff(z){return !!z.hidden||!!layerRestState(z)?.rest}
+// 이 자리(384 격자 번호)에서 터치를 받는가
+const bakedOpenBits=new WeakMap();
+function zoneOpenAt(z,i){
+ const st=layerRestState(z);if(st)return !st.open||!!st.open[i];
+ if(!z.layerOpen)return true;
+ let b=bakedOpenBits.get(z.layerOpen);if(!b){b=runsToBits(z.layerOpen);bakedOpenBits.set(z.layerOpen,b)}
+ return !!b[i];
+}
+// 편집 화면: 쉬는 영역은 목록에서 흐리게(자리는 그대로). 상태가 바뀔 때만 한 번 칠한다.
+function queueZoneRestPaint(){
+ if(layerRestPaint)return;layerRestPaint=true;
+ setTimeout(()=>{layerRestPaint=false;const list=document.getElementById('zoneList');if(!list)return;zones.forEach((z,i)=>list.children[i]?.classList.toggle('zoneResting',!z.hidden&&zoneOff(z)))},0);
+}
+// 터치 파일용 영역: 레이어가 그림에 합쳐져 켜고 끌 수 없으므로 지금 모습을 굽는다(쉬면 숨김, 일부 덮이면 터치 받는 자리)
+function touchZone(z){
+ const out=clean(z),st=layerRestState(z);out.layer='';
+ if(st?.rest)out.hidden=true;else if(st?.open)out.layerOpen=bitsToRuns(st.open);
+ return out;
+}
+// '1. 영역'의 소속 칸: 착장 레이어가 있을 때만, 몸체가 아닌 영역에만 보인다
+function paintZoneLayerRow(z){
+ const row=document.getElementById('zoneLayerRow'),sel=document.getElementById('zoneLayerInput');if(!row||!sel)return;
+ row.hidden=!z||z.isBase||(!outfitLayers.length&&!z.layer);if(row.hidden)return;
+ const ids=outfitLayers.map(l=>l.id).reverse();if(z.layer&&!ids.includes(z.layer))ids.push(z.layer);
+ sel.replaceChildren(...[['','본체 (늘 반응)'],...ids.map(id=>[id,'레이어: '+id])].map(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o}));
+ sel.value=z.layer||'';
+}

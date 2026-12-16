@@ -188,7 +188,7 @@ let tailPlate=null,tailSource=null,tailMask=null,tailBasePlate=null,tailOriginal
 // 2-D: '외곽까지 흔들기' 영역 최대 4개. 영역 모양은 한 텍스처의 R·G·B·A 채널에 하나씩, 빈자리 배경판은 합친 모양으로 한 장.
 const TAIL_MAX=4;let tailChannels=null,tailSources=new Map(),tailLayers=new Map();
 function tailCutoutZones(){
- return zones.filter(z=>z.tailCutout&&!z.isBase&&!z.hidden).slice(0,TAIL_MAX);
+ return zones.filter(z=>z.tailCutout&&!z.isBase&&!zoneOff(z)).slice(0,TAIL_MAX);
 }
 function tailCutoutZone(){return tailCutoutZones()[0]||null}
 
@@ -321,11 +321,11 @@ function updateMasks(){
   if(c.clipped===undefined||c.clipKey!==key){c.clipKey=key;c.clipped=i===baseIndex?c.raw:clipMask(c.raw,clip);c.pixels=c.clipped.getContext('2d').getImageData(0,0,TILE,TILE).data}
   return c.clipped;
  });
+ rawMaskPixels=entries.map(c=>c.pixels);// 12-16: 아래 tailCutoutZones가 소속 레이어 덮임(zoneOff)을 새 모양으로 세도록 먼저 둔다
  // '외곽까지 흔들기' 배경은 그 영역·몸체의 원본 마스크나 그림이 바뀔 때만 다시 만든다.
  const tailList=tailCutoutZones().map(z=>zones.indexOf(z));
  const tailKey=!tailList.length?'none':JSON.stringify([tailList.map(i=>[zones[i].id,keys[i],entries[i].clipKey]),baseIndex>=0?keys[baseIndex]:'',baseClipEnabled,!!backgroundPlate,renderWidth,renderHeight]);
  if(tailKey!==lastTailKey||lastTailBitmap!==bitmap){updateTailCutout();lastTailKey=tailKey;lastTailBitmap=bitmap}
- rawMaskPixels=entries.map(c=>c.pixels);
  masks=zones.map((z,i)=>{
   const c=entries[i];
   const fx=c.shape+'|'+z.feather+'|'+z.spread;
@@ -404,7 +404,7 @@ function maskPreview(i,z,isSelected){
  const mask=rawMasks[i];
  if(!mask)return null;
  const color=z.isBase?'#e8b967':isSelected?$('maskColorInput').value:'#acd6f7';
- const opacity=isSelected?Number($('maskOpacityInput').value)/100:.13;
+ const opacity=isSelected?Number($('maskOpacityInput').value)/100:zoneOff(z)?.05:.13;// 쉬는 영역(12-16)은 더 흐리게
  const key=color+':'+opacity+':'+isSelected;
  const cached=maskPreviews.get(mask);
  if(cached?.key===key)return cached.canvas;

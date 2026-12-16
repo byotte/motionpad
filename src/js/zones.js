@@ -77,6 +77,7 @@ function updateValues(){const z=getSelected();if(!z)return;$('zoneList').replace
 // 2-F: 영역 목록. PC는 세로 목록(이름 + 켜진 효과 이름표 + 잠금), 폰은 가로 이름표(CSS). 몸체는 늘 맨 앞.
 function zoneTags(z){const t=[],pc=v=>`${Math.round(v)}%`;
  if(z.isBase)t.push(['몸체','움직일 몸체']);
+ if(z.layer)t.push([z.layer,`소속 레이어 ‘${z.layer}’: 이 레이어가 보일 때만 움직이고 터치됩니다`+(zoneOff(z)&&!z.hidden?' · 지금은 가려지거나 꺼져 쉬는 중':'')]);
  if(z.tailCutout)t.push(['채움','빈자리 채우기']);
  if(z.auto)t.push(['자동',`자동으로 움직이기 · 속도 ${Number(z.autoSpeed).toFixed(1)}`]);
  if(z.windStrength>0)t.push(['바람',`바람 강도 ${pc(z.windStrength)}`]);
@@ -87,7 +88,7 @@ function zoneTags(z){const t=[],pc=v=>`${Math.round(v)}%`;
  if(z.ripple>0)t.push(['파동',`터치 파동 ${z.ripple}`]);
  if(!z.isBase&&z.strength>0&&z.pull>0&&z.pull!==50)t.push(['당김',`잡아당김 ${pc(z.pull)} · 반응 세기 ${z.strength}`]);
  return t}
-function zoneItem(item){const b=document.createElement('button');b.type='button';b.className='chip zoneItem'+(item.id===selected?' active':'')+(item.isBase?' baseChip':'')+(item.hidden?' zoneHidden':'');b.setAttribute('role','option');b.setAttribute('aria-selected',String(item.id===selected));
+function zoneItem(item){const b=document.createElement('button');b.type='button';b.className='chip zoneItem'+(item.id===selected?' active':'')+(item.isBase?' baseChip':'')+(item.hidden?' zoneHidden':zoneOff(item)?' zoneResting':'');b.setAttribute('role','option');b.setAttribute('aria-selected',String(item.id===selected));
  const name=document.createElement('span');name.className='zoneName';name.textContent=item.name;if(item.isBase){const star=document.createElement('span');star.className='baseMark';star.textContent='★ ';star.setAttribute('aria-label','몸체');name.prepend(star)}
  const tags=document.createElement('span');tags.className='zoneTags';const list=zoneTags(item);for(const [label,tip] of list){const s=document.createElement('span');s.className='zoneTag';s.textContent=label;s.title=tip;tags.append(s)}
  b.title=[item.name,...list.map(t=>t[1]),...(item.locked?['잠금']:[])].join('\n');
@@ -95,7 +96,7 @@ function zoneItem(item){const b=document.createElement('button');b.type='button'
  b.onclick=()=>{clearSelectionDrafts();selected=item.id;updateUI()};b.oncontextmenu=e=>{e.preventDefault();clearTimeout(pressTimer);selected=item.id;updateUI();showZoneMenu(item)};let pressTimer=null;b.addEventListener('pointerdown',()=>{clearTimeout(pressTimer);pressTimer=setTimeout(()=>{selected=item.id;updateUI();showZoneMenu(item)},620)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(pressTimer));return b}
 function updateUI(){const z=getSelected(),base=getBase();$('zoneCount').textContent=`${zones.length}개`;$('zoneList').replaceChildren(...zones.map(zoneItem));$('zoneList').hidden=!zones.length;
  refreshBaseUI();$('partsName').textContent=z?z.name:'';
- $('noZone').hidden=!!z;$('editFields').hidden=$('zoneDetail').hidden=$('motionFields').hidden=!z;$('noZoneMotion').hidden=!!z;refreshBaseUI();if(!z)return;for(const {key,ui} of ZONE_UI){const node=$(ui.input),val=ui.toInput?ui.toInput(z[key]):z[key];if(ui.check)node.checked=val;else node.value=val}updateValues()}
+ $('noZone').hidden=!!z;$('editFields').hidden=$('zoneDetail').hidden=$('motionFields').hidden=!z;$('noZoneMotion').hidden=!!z;refreshBaseUI();if(!z)return;paintZoneLayerRow(z);for(const {key,ui} of ZONE_UI){const node=$(ui.input),val=ui.toInput?ui.toInput(z[key]):z[key];if(ui.check)node.checked=val;else node.value=val}updateValues()}
 // 0-2: prompt() 대신 앱 자체 메뉴
 let zoneMenuTarget=null;
 function showZoneMenu(z){if(!z||$('zoneMenuDialog').open)return;zoneMenuTarget=z.id;$('zoneMenuTitle').textContent=`‘${z.name}’ 영역`;$('zoneMenuLock').textContent=z.locked?'잠금 해제':'잠금';$('zoneMenuPaste').disabled=!motionClip();paintZoneMenuOrder(z);$('zoneMenuDialog').showModal()}
@@ -192,9 +193,9 @@ function markOutput(out){
 }
 function refreshChangedMarks(){for(const o of document.querySelectorAll('output'))markOutput(o)}
 document.addEventListener('input',e=>{const o=e.target.closest?.('.field')?.querySelector('output');if(o)markOutput(o)});
-// H-1: 움직임 설정 복사·붙여넣기(영역 메뉴). 모양·위치·이름·몸체 여부·잠금·빈자리 채우기·축 위치·가이드 선을 뺀 움직임 값 전부(부위·크기 단계 포함).
+// H-1: 움직임 설정 복사·붙여넣기(영역 메뉴). 모양·위치·이름·몸체 여부·잠금·빈자리 채우기·축 위치·가이드 선·소속 레이어를 뺀 움직임 값 전부(부위·크기 단계 포함).
 // 프로젝트를 넘어 붙일 수 있게 브라우저에 둔다. 붙여넣기는 되돌리기 지점 하나.
-const MOTION_COPY_SKIP=new Set(['id','name','kind','x','y','rx','ry','rot','scale','baseX','baseY','strokes','polygon','runs','isBase','locked','tailCutout','pivotX','pivotY','extraPivots','spine','branch']);
+const MOTION_COPY_SKIP=new Set(['id','name','kind','x','y','rx','ry','rot','scale','baseX','baseY','strokes','polygon','runs','isBase','locked','tailCutout','pivotX','pivotY','extraPivots','spine','branch','layer','layerOpen']);
 function motionClip(){try{return JSON.parse(localStorage.getItem('motionpad-motion-clip')||'null')}catch(_){return null}}
 $('zoneMenuCopy').onclick=()=>{
  const z=zones.find(a=>a.id===zoneMenuTarget);$('zoneMenuDialog').close();if(!z)return;

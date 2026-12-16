@@ -56,7 +56,7 @@ $('touchExportBtn').onclick=async()=>{
  try{
   const p=await touchPlan(),withMusic=$('touchMusic').checked&&!!p.music;
   const shell=await gunzipText(TOUCH_SHELL);
-  const project={format:'motionpad-project',version:2,zones:zones.map(clean),
+  const project={format:'motionpad-project',version:2,zones:zones.map(touchZone),// 12-16 소속 레이어는 지금 모습으로 굽는다
    extra:{...extraState(),layers:[],sounds:await soundsAsData(),materials:bakedMaterials(),projectName,track:withMusic?'file':'dream'},// 레이어는 그림에 합쳐 넣으므로 레이어 재질은 칠에 굽는다
    audioName:withMusic?touchMusicName():'',sfxName,
    image:await toDataURL(p.img),audio:withMusic?await toDataURL(p.music):null,

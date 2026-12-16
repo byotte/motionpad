@@ -18,6 +18,10 @@ const ZONE_FIELDS=[
  {key:'sfx',save:z=>z.sfx,read:z=>typeof z.sfx==='string'&&/^[a-z-]{1,24}$/.test(z.sfx)?z.sfx:'',ui:{input:'zoneSfxInput',fromInput:x=>x,event:'change',noPreview:true}},
  // H-3: 숨긴 영역은 움직이지 않고 터치에도 안 잡힌다(없는 것처럼). 목록에는 흐리게 남는다.
  {key:'hidden',save:z=>!!z.hidden,read:z=>z.hidden===true&&!z.isBase},
+ // 12-16: 소속 레이어 ID(''= 본체). 그 레이어가 보일 때만 움직이고 터치된다(layers.js layerRestState). 몸체는 늘 본체.
+ {key:'layer',save:z=>z.layer||'',read:z=>!z.isBase&&typeof z.layer==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(z.layer)?z.layer:'',ui:{input:'zoneLayerInput',fromInput:x=>x,event:'change',mask:true,noPreview:true}},
+ // 12-16: 터치 파일에만 굽는 '터치 받는 자리'(위 레이어가 덮지 않은 곳, runs). 편집 파일에는 없다.
+ {key:'layerOpen',save:z=>z.layerOpen||undefined,read:z=>Array.isArray(z.layerOpen)&&z.layerOpen.length?z.layerOpen.slice(0,150000).map(v=>[Math.max(0,Math.floor(zNum(v?.[0],0))),Math.max(0,Math.floor(zNum(v?.[1],0)))]).filter(([a,b])=>b&&a<TILE*TILE):undefined},
  {key:'breathSpeed',save:z=>z.breathSpeed,read:z=>clamp(zNum(z.breathSpeed,1),.2,3)},
  {key:'isBase',save:z=>!!z.isBase,read:z=>!!z.isBase},
  {key:'id',save:z=>z.id,read:z=>String(z.id||newId())},
