@@ -86,4 +86,4 @@ node tools/ai/mp.js --project 작업.motionpad.json [--image 고양이.png] --do
 - 만든 것: `src/js/ai-api.js`(창구), `tools/ai/mp.js`(명령 도구, Session 묶음), `tools/ai/check.js`(시험 8항목). 시험: check·fix_check·bridge_check·token_check·build --check 모두 통과.
 - 고양이 시나리오(직접 그린 시험 고양이, 리본은 따로 그린 그림을 얹음): 두 번 실행으로 완성. 1회차에 마술봉이 꼬리 끝 동그라미를 빠뜨린 걸 사진으로 보고 2회차에 `wand op:add`로 메움 — 계획한 '찍고 보고 고치기'가 실제로 돌았다.
 - 알게 된 것: 편집 화면 사진은 고른 영역만 윤곽이 보여서 `select`를 더했다. 잔상 차이 숫자는 전체 숨이 켜져 있으면 윤곽 전체가 잡히므로, 한 영역만 재려면 숨을 잠깐 끄고 찍는 게 정확하다.
-- 다음: MCP(상주 방식). 그 전에 사용자가 결과 프로젝트를 열어 보고 명령 목록에 더할 것을 정한다.
+- 다음: MCP(상주 방식). → 2026-12-16 `tools/ai/mcp.js`(외부 패키지 없이 MCP 통신 직접 구현, 브라우저 상주, 사진을 그림으로 응답), 설치 안내 `docs/AI-MCP.md`.

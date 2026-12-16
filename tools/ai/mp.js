@@ -19,7 +19,7 @@ const rafs = (p, n) => p.evaluate(n => new Promise(r => { let k = 0; const f = (
 class Session {
   constructor(html, outDir) { this.html = path.resolve(html || path.join(ROOT, 'motionpad.html')); this.out = outDir; }
   async start() {
-    this.browser = await chromium.launch();
+    this.browser = await chromium.launch({ headless: !this.headed });
     const ctx = await this.browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2 });
     await ctx.addInitScript(() => { try { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }); } catch (_) {} });
     this.page = await ctx.newPage(); this.errors = [];
@@ -128,7 +128,7 @@ async function main() {
     else throw Error('프로젝트 파일이 없으면 --image가 필요합니다.');
     for (const c of cmds) {
       try { results.push({ cmd: c.cmd, ok: true, result: await s.run(c) }); }
-      catch (e) { results.push({ cmd: c.cmd, ok: false, error: String(e.message || e).replace(/^.*Error: /s, '') }); if (!c.optional) break; }
+      catch (e) { results.push({ cmd: c.cmd, ok: false, error: String(e.message || e).replace(/^.*Error: /s, '').split('\n')[0] }); if (!c.optional) break; }
     }
     fs.writeFileSync(opt.project, JSON.stringify(await s.api('project', [])));
     const info = await s.api('info', []);
