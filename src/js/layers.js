@@ -136,7 +136,7 @@ function paintLayers(){
   const del=btn('삭제','레이어 삭제',async()=>{if(!await askConfirm({title:'레이어 삭제',message:`‘${l.id}’ 레이어를 뺄까요? 되돌리기로 다시 살릴 수 있습니다.`,ok:'삭제'}))return;layerEdit(()=>{outfitLayers=outfitLayers.filter(o=>o!==l)})});
   const btns=document.createElement('span');btns.className='layerBtns';btns.append(up,down);
   // 12-10: 레이어 재질(이 옷을 만지면 나는 소리). 재질은 '1. 영역 ▸ 재질 · 터치 소리'에서 만든다.
-  const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리)';
+  const mat=document.createElement('select');mat.className='layerMat';mat.setAttribute('aria-label',`${l.id} 재질`);mat.title='이 레이어를 만질 때 쓸 재질(소리). skin으로 시작하는 재질이면 맞은 자리 빨개짐이 이 레이어에도 생김';
   for(const [v,t] of [[0,'재질 없음'],...materials.map(m=>[m.slot,'재질: '+m.name])]){const o=document.createElement('option');o.value=v;o.textContent=t;mat.append(o)}
   mat.value=String(matInfo(l.material)?l.material:0);mat.onchange=()=>layerEdit(()=>{l.material=Number(mat.value)},false);
   const sub=document.createElement('div');sub.className='layerSub';sub.append(init,mat,del);

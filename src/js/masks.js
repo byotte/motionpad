@@ -298,6 +298,7 @@ function updateDistances(entries,baseIndex,clipKey){
 let lastTailKey=null,lastTailBitmap=null,lastGLSync=[];
 function zoneShapeKey(z){return JSON.stringify([z.kind,z.x,z.y,z.rx,z.ry,z.rot,z.scale,z.baseX,z.baseY,z.kind==='brush'?z.strokes:0,z.kind==='polygon'?z.polygon:0,z.kind==='raster'?z.runs:0])}
 function updateMasks(){
+ if(ready&&!maskDirty&&coverSig()!==appliedCoverSig)maskDirty=true;// 레이어 재질·재질 이름이 바뀌어 덮인 곳이 달라졌을 때(되돌리기 포함)
  if(!maskDirty||!ready)return;
  updateBaseTextures();
  const atlas=maskAtlas.getContext('2d');
