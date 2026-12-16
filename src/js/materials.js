@@ -136,7 +136,7 @@ function restoreMaterials(d){
  const runs=Array.isArray(d?.runs)?d.runs:[];
  if(runs.length&&list.length)matMap=decodeRuns(runs,v=>list.some(m=>m.slot===v));
  if(!matInfo(matSel))matSel=materials[0]?.slot||0;
- matDirty=true;paintMaterials();
+ matDirty=true;paintMaterials();paintLayers();// 레이어 줄의 재질 칸도 새 목록으로(열기·이어하기 뒤 '재질 없음'만 뜨던 문제)
 }
 // 그림을 잘라 내면 지도도 같은 틀로 옮긴다(crop.js cropExtra)
 function cropMaterials(d,c){
