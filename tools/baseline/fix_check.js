@@ -206,6 +206,42 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((150,150,150,255),(200,500,600,
     await page.context().close();
   },
 
+  // 12-16 skin 재질을 고른 레이어는 붉어짐을 막지 않는다(옷 위에 얹어도 맨 위가 정함). 재질 이름을 바꾸면 바로 반영
+  async redskin(browser) {
+    const BASE = path.join(OUT, 'rs-base.png'), CLOTH = path.join(OUT, 'rs-cloth.png'), HEAD = path.join(OUT, 'rs-head.png');
+    cp.execFileSync('python3', ['-I', '-c', `
+import sys
+from PIL import Image
+b=Image.new("RGBA",(800,1000),(0,0,0,0));b.paste((200,200,200,255),(200,100,600,900));b.save(sys.argv[1])
+c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((150,150,150,255),(200,500,600,900));c.save(sys.argv[2])
+h=Image.new("RGBA",(800,1000),(0,0,0,0));h.paste((210,190,180,255),(300,550,500,700));h.save(sys.argv[3])`, BASE, CLOTH, HEAD]);
+    const page = await newPage(browser), log = [];
+    await openProject(page, project(dataURL(BASE), [Object.assign({}, ZONE, { id: 'a', name: 'body', x: .5, y: .5, rx: .25, ry: .4, strength: 0, hitMark: 'red', hitMarkSize: 40 })], { blink: { eyes: [], speed: 100, interval: 4.5 }, faces: { on: false, list: [] } }), 'redskin');
+    await page.evaluate(() => document.getElementById('menuLayers').click());
+    await page.setInputFiles('#layerFile', CLOTH); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 1); await page.waitForTimeout(400);
+    await page.setInputFiles('#layerFile', HEAD); await page.waitForFunction(() => window.MotionPadDebug.dev.layers().length === 2); await page.waitForTimeout(500);
+    const setName = name => page.evaluate(n => { const i = document.querySelector('#matList .layerId'); i.value = n; i.dispatchEvent(new Event('change')); }, name);
+    await page.evaluate(() => document.getElementById('matAdd').click()); await setName('skin');
+    await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat[aria-label^="rs-head"]'); s.value = '1'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
+    const px = (x, y) => page.evaluate(([x, y]) => { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; const g = c.getContext('2d'); g.drawImage(v, 0, 0); return [...g.getImageData(Math.round(x * (v.width - 1)), Math.round(y * (v.height - 1)), 1, 1).data]; }, [x, y]);
+    const redness = p => p[0] - (p[1] + p[2]) / 2;
+    const hit = () => page.evaluate(() => { for (let k = 0; k < 3; k++) { window.MotionPadDebug.dev.markHit('body', .5, .62); window.MotionPadDebug.dev.markHit('body', .5, .82); } });
+    const head0 = await px(.5, .62), cloth0 = await px(.5, .82);
+    await hit(); await page.waitForTimeout(120);
+    const head1 = await px(.5, .62), cloth1 = await px(.5, .82);
+    await page.screenshot({ path: path.join(OUT, 'redskin-on.png') });
+    const crack = await page.evaluate(() => { const D = window.MotionPadDebug.dev; return [D.crackAlpha('body', .5, .62), D.crackAlpha('body', .5, .82)]; });
+    // 재질 이름을 cloth로 → 헤드도 옷처럼 막힌다
+    await setName('cloth'); await page.waitForTimeout(1500);
+    const headWait = await px(.5, .62);
+    await hit(); await page.waitForTimeout(120);
+    const headCloth = await px(.5, .62);
+    log.push(`skin 헤드 ${redness(head0).toFixed(0)}→${redness(head1).toFixed(0)} · 옷 ${redness(cloth0).toFixed(0)}→${redness(cloth1).toFixed(0)} · 갈라짐 판 헤드/옷 ${crack} · 이름 cloth 뒤 헤드 ${redness(headWait).toFixed(0)}→${redness(headCloth).toFixed(0)}`);
+    const ok = redness(head1) > redness(head0) + 15 && Math.abs(redness(cloth1) - redness(cloth0)) < 4 && crack[0] > 200 && crack[1] === 0 && redness(headCloth) < redness(headWait) + 4 && !page.errors.length;
+    report('redskin', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
+    await page.context().close();
+  },
+
   // 12-10 재질·소리 상자: 내 소리 2개, 재질 skin(색으로 채우기)·cloth(칠하기), 손가락 아래 재질·레이어, 레이어 재질, 되돌리기, 저장 왕복, 자르기
   async mat(browser) {
     const BASE = path.join(OUT, 'mat-base.png'), CLOTH = path.join(OUT, 'mat-cloth.png'), A = path.join(OUT, 'hit.wav'), B = path.join(OUT, 'rub.wav');
