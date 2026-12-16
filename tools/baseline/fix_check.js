@@ -295,10 +295,11 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     const cleared = await page.evaluate(() => ({ m: window.MotionPadDebug.dev.materials().list.length, s: window.MotionPadDebug.dev.sounds().length }));
     await page.setInputFiles('#backupFile', saved); await page.waitForFunction(() => window.MotionPadDebug.dev.materials().list.length === 2); await page.waitForTimeout(400);
     const re = await P(.5, .3), reS = await S(.3, .62);
+    const reOpts = await page.evaluate(() => document.querySelectorAll('#layerList .layerMat option').length);// 12-16 다시 연 뒤 레이어 재질 칸에 재질 2개 + '재질 없음'
     // 자르기: 위 60%만 → 맨살(.5,.3)은 (.5,.5)로
     await page.evaluate(() => window.MotionPadDebug.dev.crop(0, 0, 1, .6)); await page.waitForTimeout(800);
     const cr = await P(.5, .3 / .6);
-    log.push(`파일 ${fileOk} · 옛 파일 비움 ${JSON.stringify(cleared)} · 다시 열기 ${JSON.stringify(re)} ${reS} · 자른 뒤 ${JSON.stringify(cr)}`);
+    log.push(`파일 ${fileOk} · 옛 파일 비움 ${JSON.stringify(cleared)} · 다시 열기 ${JSON.stringify(re)} ${reS} 레이어 재질 칸 ${reOpts} · 자른 뒤 ${JSON.stringify(cr)}`);
     // 터치 파일: 레이어는 그림에 합쳐지므로 레이어 재질(cloth)이 칠에 구워져 들어간다. 내 소리 2개도.
     await page.evaluate(() => document.getElementById('menuLayers').click());
     await page.evaluate(() => { const s = document.querySelector('#layerList .layerMat'); s.value = '2'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(200);
@@ -313,7 +314,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     await tp.context().close();
     const ok = snd.length === 2 && mode1 === 'material' && skin.material === 'skin' && !skin.layer && cloth.material === 'cloth' && cloth.layer && !bare.material &&
       sSkin === snd[0].id && sCloth === snd[1].id && sBare === 'wood' && overlayOn > 0 && lay.material === 'skin' && undone.material === 'cloth' &&
-      fileOk && cleared.m === 0 && cleared.s === 0 && re.material === 'skin' && reS === snd[1].id && cr.material === 'skin' && touchOk && !page.errors.length;
+      fileOk && cleared.m === 0 && cleared.s === 0 && re.material === 'skin' && reS === snd[1].id && reOpts === 3 && cr.material === 'skin' && touchOk && !page.errors.length;
     report('mat', ok, log.join(' · ') + (page.errors[0] ? ' 오류 ' + page.errors[0] : ''));
     await page.context().close();
   },
