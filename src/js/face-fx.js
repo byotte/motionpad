@@ -143,7 +143,7 @@ function hasFaceFx(){return faceLastActive.some(a=>{const p=faceFxPlan(a);return
 // ctx에 그린다. at(px,py) = 그림 화소 → 캔버스 좌표, k = 그림 화소 1개의 캔버스 크기, follow = 그림 움직임 따라가기,
 // src = 물방울이 비출 그림, sk = 캔버스 좌표 → src 좌표 배율
 function drawFaceFx(ctx,at,k,list,t,follow=true,src=null,sk=1){
- const move=p=>{if(!follow)return p;const ux=p.x/renderWidth,uy=p.y/renderHeight,z=hit(ux,uy);if(!z)return p;const [dx,dy]=cpuDeformation(z,ux,uy);return {x:p.x+dx*renderWidth,y:p.y+dy*renderHeight}};
+ const move=p=>{if(!follow)return p;const ux=p.x/renderWidth,uy=p.y/renderHeight,z=hit(ux,uy),[ax,ay]=ambientDeformation(ux,uy),[dx,dy]=z?cpuDeformation(z,ux,uy):[0,0];return {x:p.x+(dx+ax)*renderWidth,y:p.y+(dy+ay)*renderHeight}};// 영역 움직임 + 그림 전체 숨쉬기·흔들림(mp #34)
  for(const a of list){
   const g=faceGeometry(a.k),P=faceFxPlan(a),f=faces[a.k];if(!P||!g.eyes.length)continue;
   const S=g.S,up=Math.atan2(g.n.y,g.n.x),A=faceFxAnchors(g,f),cas=k=>!!P.opt[k]?.casual;

@@ -72,6 +72,26 @@ function distSegment(px,py,a,b){
  return [Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy),t];
 }
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+// 그림 전체 숨쉬기·흔들림(mp:ambient)이 그림 점 (x,y)를 옮기는 양 [dx,dy](그림 비율 단위). 셰이더 VERT·FRAG의 ambient 식과 같다.
+// 그림 위에 따로 그리는 얼굴 이펙트(눈물·땀 등)가 그림과 함께 움직이게 쓴다(mp #34).
+function ambientBodyCenter(){const b=getBase();return [b?b.x:.5,b?clamp(b.y-b.ry*.25,.1,.9):.45]}
+function ambientDeformation(x,y){
+ if(!ambient.enabled)return [0,0];
+ const B=ambient.breath/100*motionCalm,S=ambient.sway/100*motionCalm;if(!B&&!S)return [0,0];
+ const T=gamePlayer?ambientClock:elapsed;
+ if(!gl){// Canvas 2D: 아래 가운데를 기준으로 살짝 키우고(호흡) 옆으로 민다(흔들림)
+  const sc=MotionPhysics.wave(elapsed*1.40,-.30)*B*.0073,sx=MotionPhysics.wave(elapsed*.98)*S*.0036;
+  return [(x-.5)*sc+sx,(y-1)*sc];
+ }
+ const [cx,cy]=ambientBodyCenter(),tw=Math.pow(clamp(1-y,0,1),1.5);
+ const inhale=.76*Math.sin(T*1.40-.30)+.24*Math.sin(T*.72+.34),drift=.80*Math.sin(T*.98)+.20*Math.sin(T*1.51+1.7);
+ const lift=Math.pow(clamp((cy+.12-y)/(cy+.12),0,1),1.3),widen=1-.65*smoothstep(cy,1,y);
+ let dx=.013*S*drift*tw+.030*(x-cx)*widen*B*inhale,dy=-.014*lift*B*inhale;
+ if(baseBackgroundExclude&&backgroundPlate){// 몸체만 따로 움직일 때는 그림 테두리 가까이에서 잦아든다(FRAG edgePin)
+  const pin=smoothstep(0,.045,Math.min(x,1-x,y,1-y));dx=clamp(dx*pin,-.08,.08);dy=clamp(dy*pin,-.08,.08);
+ }
+ return [dx,dy];
+}
 function cpuDeformation(z,x,y){
  const relX=x-z.x,relY=y-z.y,radius=Math.max(.028,Math.hypot(z.rx,z.ry)*1.15,z.pivotEnabled?Math.hypot(Math.abs((z.pivotX??z.x)-z.x)+z.rx,Math.abs((z.pivotY??z.y)-z.y)+z.ry):0);
  let near=Math.hypot(x-(z.pivotX??z.x),y-(z.pivotY??z.y));
@@ -178,7 +198,7 @@ function render(){
    const tl=tailPlate?tailCutoutZones().map(z=>zones.indexOf(z)):[];
    gl.uniform4f(uni.tailCutout,tl[0]??-1,tl[1]??-1,tl[2]??-1,tl[3]??-1);
    gl.uniform1f(uni.baseExclude,baseBackgroundExclude&&backgroundPlate?1:0);
-   {const b=getBase();gl.uniform2f(uni.bodyCenter,b?b.x:.5,b?clamp(b.y-b.ry*.25,.1,.9):.45)}// 호흡의 중심 = 몸체의 가슴께(없으면 그림 가운데 조금 위)
+   gl.uniform2f(uni.bodyCenter,...ambientBodyCenter());// 호흡의 중심 = 몸체의 가슴께(없으면 그림 가운데 조금 위)
    gl.uniform4f(uni.ambient,ambient.enabled?1:0,ambient.enabled?ambient.breath/100*motionCalm:0,ambient.enabled?ambient.sway/100*motionCalm:0,ambient.enabled?ambient.light/100:0);
    if(uni.aspect)gl.uniform1f(uni.aspect,renderWidth/Math.max(1,renderHeight));
    gl.uniform1f(uni.time,elapsed);gl.uniform1f(uni.ambT,gamePlayer?ambientClock:elapsed);gl.uniform1i(uni.count,zones.length);
