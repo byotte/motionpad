@@ -6474,7 +6474,7 @@ function faceActive(){
    else add(z.tapFace,Math.min(1,amt*(1+.15*cw)+(lv>1?.1*(lv-1):0)),'touch');// 더 진하게: +15%(그 이상의 효과는 6단계)
   }
  }
- if(ambient.idleFace)add(ambient.idleFace,idleFaceAmount(),'base');
+ if(ambient.idleFace&&!gameIdle)add(ambient.idleFace,idleFaceAmount(),'base');// 게임이 mp:idleFace로 평소 표정을 정하면 장면의 가끔 표정도 쉰다(게임이 표정을 맡음)
  const out=[];
  for(const [k,{base,touch}] of per){
   const mix=new Map(base);let lead=0;
