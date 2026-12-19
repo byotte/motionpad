@@ -49,7 +49,7 @@ function getSelected(){return zones.find(z=>z.id===selected)||null}
 function radiusXY(r){const m=Math.min(renderWidth,renderHeight);return [r*m/renderWidth,r*m/renderHeight]}
 function recalcBounds(z){if(z.kind!=='brush'||!z.strokes.length)return;let x0=1,y0=1,x1=0,y1=0;for(const st of z.strokes){const [rx,ry]=radiusXY(st.r);for(const p of st.points){x0=Math.min(x0,p[0]-rx);y0=Math.min(y0,p[1]-ry);x1=Math.max(x1,p[0]+rx);y1=Math.max(y1,p[1]+ry)}}z.x=(x0+x1)/2;z.y=(y0+y1)/2;z.rx=Math.max(.009,(x1-x0)/2);z.ry=Math.max(.009,(y1-y0)/2)}
 function markMask(){maskDirty=true}
-// 3-I: 몸체 지정은 '완장'(1. 영역의 버튼), 움직일 대상(이미지 전체/몸체)은 3. 몸체 움직이기에서 고른다. 대상 = 기존 '배경 제외' 값.
+// 3-I: 몸체 지정은 '완장'(1. 영역의 버튼), 움직일 대상(이미지 전체/몸체)은 '3. 움직이기 ▸ 전체 움직임'에서 고른다. 대상 = 기존 '배경 제외' 값.
 function refreshBaseUI(){
  const z=getBase(),sel=getSelected(),bodyOn=!!z&&baseBackgroundExclude,on=$('ambientOn').checked;
  $('markBaseBtn').textContent=sel?.isBase?'몸체 지정 해제':'이 영역을 몸체로 지정';
@@ -94,9 +94,20 @@ function zoneItem(item){const b=document.createElement('button');b.type='button'
  b.title=[item.name,...list.map(t=>t[1]),...(item.locked?['잠금']:[])].join('\n');
  b.append(name,tags);if(!item.isBase){const eye=document.createElement('span');eye.className='zoneEye';eye.setAttribute('role','button');eye.title=item.hidden?'보이기':'숨기기';eye.setAttribute('aria-label',`${item.name} ${eye.title}`);eye.textContent=item.hidden?'◌':'●';eye.onclick=e=>{e.stopPropagation();toggleZoneHidden(item)};eye.onpointerdown=e=>e.stopPropagation();b.append(eye)}if(item.locked){const lock=document.createElementNS('http://www.w3.org/2000/svg','svg');lock.setAttribute('class','ic zoneLock');lock.setAttribute('aria-label','잠금');const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href','#i-lock');lock.append(u);b.append(lock)}
  b.onclick=()=>{clearSelectionDrafts();selected=item.id;updateUI()};b.oncontextmenu=e=>{e.preventDefault();clearTimeout(pressTimer);selected=item.id;updateUI();showZoneMenu(item)};let pressTimer=null;b.addEventListener('pointerdown',()=>{clearTimeout(pressTimer);pressTimer=setTimeout(()=>{selected=item.id;updateUI();showZoneMenu(item)},620)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>clearTimeout(pressTimer));return b}
-function updateUI(){const z=getSelected(),base=getBase();$('zoneCount').textContent=`${zones.length}개`;$('zoneList').replaceChildren(...zones.map(zoneItem));$('zoneList').hidden=!zones.length;
- refreshBaseUI();$('partsName').textContent=z?z.name:'';
- $('noZone').hidden=!!z;$('editFields').hidden=$('zoneDetail').hidden=$('motionFields').hidden=!z;$('noZoneMotion').hidden=!!z;refreshBaseUI();if(!z)return;paintZoneLayerRow(z);for(const {key,ui} of ZONE_UI){const node=$(ui.input),val=ui.toInput?ui.toInput(z[key]):z[key];if(ui.check)node.checked=val;else node.value=val}updateValues()}
+// 메뉴 개편 ①(12-19): 예전 '3. 몸체 움직이기'는 '1. 영역' 맨 위 '전체 움직임' 칸이 됐다. 영역을 고르지 않고 이 칸을 고르면
+// '3. 움직이기'에 전체 움직임(숨쉬기·흔들림·대상) 설정이 보인다. 계산(셰이더 ambient)과 저장 값은 그대로다.
+let allPicked=true,lastZoneId=null;
+function pickAll(){clearSelectionDrafts();if(selected)lastZoneId=selected;selected=null;allPicked=true;updateUI()}
+$('allZoneItem').onclick=pickAll;
+for(const r of document.querySelectorAll('input[name="motionTarget"]'))r.onchange=()=>{if(!r.checked)return;if(r.value==='all'){pickAll();return}const z=zones.find(v=>v.id===lastZoneId)||zones[0];if(z){clearSelectionDrafts();selected=z.id}updateUI()};
+function paintMotionTarget(z,all){
+ $('allZoneItem').classList.toggle('active',all);$('allZoneItem').setAttribute('aria-pressed',String(all));
+ const last=z||zones.find(v=>v.id===lastZoneId)||zones[0];$('motionTargetZone').textContent=last?last.name:'영역';
+ for(const r of document.querySelectorAll('input[name="motionTarget"]')){r.checked=r.value==='all'?all:!!z;if(r.value==='zone'){r.disabled=!zones.length;r.parentElement.classList.toggle('dimOff',!zones.length)}}
+}
+function updateUI(){const z=getSelected(),base=getBase();if(z){allPicked=false;lastZoneId=z.id}const all=!z&&allPicked;$('zoneCount').textContent=`${zones.length}개`;$('zoneList').replaceChildren(...zones.map(zoneItem));$('zoneList').hidden=!zones.length;
+ refreshBaseUI();paintMotionTarget(z,all);$('partsName').textContent=z?z.name:all?'전체 움직임':'';$('ambientPanel').hidden=!all;
+ $('noZone').hidden=!!z||all&&zones.length>0;$('editFields').hidden=$('zoneDetail').hidden=$('motionFields').hidden=!z;$('noZoneMotion').hidden=!!z||all;refreshBaseUI();if(!z)return;paintZoneLayerRow(z);for(const {key,ui} of ZONE_UI){const node=$(ui.input),val=ui.toInput?ui.toInput(z[key]):z[key];if(ui.check)node.checked=val;else node.value=val}updateValues()}
 // 0-2: prompt() 대신 앱 자체 메뉴
 let zoneMenuTarget=null;
 function showZoneMenu(z){if(!z||$('zoneMenuDialog').open)return;zoneMenuTarget=z.id;$('zoneMenuTitle').textContent=`‘${z.name}’ 영역`;$('zoneMenuLock').textContent=z.locked?'잠금 해제':'잠금';$('zoneMenuPaste').disabled=!motionClip();paintZoneMenuOrder(z);$('zoneMenuDialog').showModal()}

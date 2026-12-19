@@ -12,7 +12,7 @@ $('zoomInBtn').onclick=()=>setZoom(zoomLevel+.25);
 $('zoomOutBtn').onclick=()=>setZoom(zoomLevel-.25);
 $('zoomResetBtn').onclick=()=>setZoom(1);
 // 3-M: 쓰던 도구를 그대로 둔다. A-5: 그리는 도구가 아니면 올가미(대충 둘러 그려도 윤곽에 맞는다)
-$('newRegionBtn').onclick=()=>{clearSelectionDrafts();selected=null;setSelectOp('new');updateUI();if(touchPreview||!['brush','wand','lasso','ellipse'].includes(mode))setMode(['wand','lasso','ellipse'].includes(mode)?mode:'lasso');setStatus('새 영역: 올가미로 대략 둘러 그리거나 마술봉으로 누르세요. 기존 영역에 더하려면 영역을 다시 선택하세요.')};
+$('newRegionBtn').onclick=()=>{clearSelectionDrafts();selected=null;allPicked=false;setSelectOp('new');updateUI();if(touchPreview||!['brush','wand','lasso','ellipse'].includes(mode))setMode(['wand','lasso','ellipse'].includes(mode)?mode:'lasso');setStatus('새 영역: 올가미로 대략 둘러 그리거나 마술봉으로 누르세요. 기존 영역에 더하려면 영역을 다시 선택하세요.')};
 function updateRendererBadge(){
   const badge=$('engineBadge');if(!badge)return;
   const renderer=gl?'WebGL':'Canvas';const quality=qualityMode==='auto'?'자동':qualityMode==='balanced'?'가볍게':'선명하게';

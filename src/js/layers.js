@@ -114,7 +114,7 @@ function paintLayers(){
  // 목록 위가 맨 앞(포토샵처럼). 배열은 아래 → 위.
  box.replaceChildren(...outfitLayers.map((l,i)=>i).reverse().map(i=>{
   const l=outfitLayers[i],row=document.createElement('li');row.className='layerRow';
-  // 12-12: 오른쪽 '5. 착장 레이어' 칸. 윗줄 = 눈(편집 화면에 보이기)·미리보기·ID·앞/뒤, 아랫줄 = 시작 때 보임·재질·삭제
+  // 12-12: 오른쪽 '4. 착장 레이어' 칸(12-19 전 5번). 윗줄 = 눈(편집 화면에 보이기)·미리보기·ID·앞/뒤, 아랫줄 = 시작 때 보임·재질·삭제
   row.classList.add('outfitRow');
   const vis=document.createElement('label');vis.className='lockToggle layerEye';vis.title='지금 편집 화면에 보이기';
   const vc=document.createElement('input');vc.type='checkbox';vc.checked=l.visible;vc.setAttribute('aria-label',`${l.id} 편집 화면에 보이기`);
@@ -149,7 +149,7 @@ function paintLayers(){
  }));
  paintZoneLayerRow(getSelected());// '1. 영역'의 소속 칸도 레이어 목록에 맞춘다
 }
-// 파일 메뉴 '착장 레이어' = 오른쪽 '5. 착장 레이어' 칸을 펼쳐 보여 준다(12-12, 팝업이던 것을 칸으로 옮김)
+// 파일 메뉴 '착장 레이어' = 오른쪽 '4. 착장 레이어' 칸(12-19 전 5번)을 펼쳐 보여 준다(12-12, 팝업이던 것을 칸으로 옮김)
 function openLayerPanel(){
  if(!ready){showNotice('착장 레이어','먼저 그림을 열어 주세요.');return}
  const p=$('layerPanel');paintLayers();p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});
