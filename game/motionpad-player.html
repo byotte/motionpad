@@ -433,7 +433,6 @@ button[data-help]:hover::before{color:var(--ink)}
 .headSwitch:has(input:checked){color:var(--item)}
 .headSwitch input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .field.dim{opacity:.45}
-.faceOffNote{margin:var(--sp1) 0 0;color:var(--warning)}
 .field output{cursor:text}
 .numEdit{width:5.5em;min-height:0;padding:0 var(--sp1);text-align:right;font-size:var(--fs-item);font-variant-numeric:tabular-nums}
 .zoneItem.zoneHidden .zoneName{opacity:.45;text-decoration:line-through}
@@ -900,6 +899,8 @@ button[data-help]:hover::before{color:var(--ink)}
 <div class="faceRow faceSub"><span class="faceLabel">입<i class="helpMark" hidden data-help-short="양쪽 입꼬리와 가운데, 세 점을 차례로 누릅니다." data-help="다문 입의 양쪽 입꼬리와 가운데, 세 점을 그림에서 차례로 누릅니다. 벌린 입이 그려진 그림이면 그 모양 그대로 찍으면 됩니다."></i></span><span class="faceState" id="mouthState"></span><button type="button" class="btn mode" id="faceMouthMode" data-mode="faceMouth">입 찍기</button></div>
 <div class="faceRow faceSub"><span class="faceLabel">눈썹<i class="helpMark" hidden data-help-short="눈썹을 따라 한 획씩 긋습니다(양쪽이면 두 획)." data-help="눈썹을 따라 한 획씩 긋습니다(양쪽 눈이면 두 획). 모양과 자리만 쓰고 굵기는 상관없습니다. 눈썹을 쓰는 표정에만 필요합니다."></i></span><span class="faceState" id="browState"></span><button type="button" class="btn mode" id="faceBrowMode" data-mode="faceBrow">눈썹 그리기</button></div>
 <div class="faceRow faceSub" id="faceEarRow" hidden><span class="faceLabel">귀<i class="helpMark" hidden data-help-short="‘귀도 붉게’를 쓸 때만. 귓바퀴 테두리를 한 획." data-help="표정의 홍조에서 ‘귀도 붉게’를 켰을 때만 필요합니다. 귓바퀴 바깥 테두리를 따라 위에서 귓불까지 한 획으로 긋습니다(얼굴과 붙은 쪽은 긋지 않아도 됩니다). 양쪽 귀가 보이면 이어서 한 번 더 긋습니다."></i></span><span class="faceState" id="earState"></span><button type="button" class="btn mode" id="faceEarMode" data-mode="faceEar">귀 그리기</button></div>
+<div class="faceOnly faceIdle" id="faceIdleBox" hidden><p class="groupLabel">저절로 짓는 표정</p><div class="field"><div class="fieldhead"><label for="ambientFaceInput">평소 표정</label></div><div class="faceSelRow"><select id="ambientFaceInput"></select><button type="button" class="btn faceTune" data-for="ambientFaceInput">세부 설정</button></div></div>
+<div class="field" id="ambientFaceAmtRow"><div class="fieldhead"><label for="ambientFaceAmt">표정 세기</label><output id="ambientFaceAmtValue">50%</output></div><input id="ambientFaceAmt" type="range" min="0" max="100" value="50"></div><div class="field" id="idleFaceRow"><div class="fieldhead"><label for="idleFaceInput">가끔 짓는 표정</label><i class="helpMark" hidden data-help-short="아무도 만지지 않으면 몇 초에 한 번 짓고 풀립니다."></i></div><select id="idleFaceInput"></select></div><div class="field" id="idleEveryRow"><div class="fieldhead"><span>얼마나 자주</span></div><div class="selOp" id="idleEvery" role="radiogroup" aria-label="가끔 짓는 표정 빈도"><label><input type="radio" name="idleEvery" value="rare">가끔</label><label><input type="radio" name="idleEvery" value="mid" checked>보통</label><label><input type="radio" name="idleEvery" value="often">자주</label></div></div></div>
 <div class="faceRow faceExpr"><span class="faceLabel">표정 세부 설정<i class="helpMark" hidden data-help-short="표정을 누르면 그 표정을 다듬는 창이 열립니다." data-help="표정을 누르면 그 표정의 세부 설정 창이 열립니다. 다섯 표정은 프리셋 값으로 시작하고, 고친 값은 표정마다 따로 저장됩니다."></i></span></div>
 <div class="exprList" id="exprList"><button type="button" class="chip" data-expr="smile">웃음</button><button type="button" class="chip" data-expr="shy">부끄러움</button><button type="button" class="chip" data-expr="cry">울먹임</button><button type="button" class="chip" data-expr="angry">화남</button><button type="button" class="chip" data-expr="surprise">놀람</button></div>
 </div>
@@ -920,8 +921,6 @@ button[data-help]:hover::before{color:var(--ink)}
  <div class="optGroup" id="ambientFx">
  <div class="field"><div class="fieldhead"><label for="ambientBreath">부드러운 호흡</label><output id="ambientBreathVal">35%</output></div><input id="ambientBreath" type="range" min="0" max="100" value="35"></div>
  <div class="field"><div class="fieldhead"><label for="ambientSway">미세 흔들림</label><output id="ambientSwayVal">30%</output></div><input id="ambientSway" type="range" min="0" max="100" value="30"></div>
- <div class="faceOnly" hidden><div class="field"><div class="fieldhead"><label for="ambientFaceInput">평소 표정</label></div><div class="faceSelRow"><select id="ambientFaceInput"></select><button type="button" class="btn faceTune" data-for="ambientFaceInput">세부 설정</button></div></div>
- <div class="field" id="ambientFaceAmtRow"><div class="fieldhead"><label for="ambientFaceAmt">표정 세기</label><output id="ambientFaceAmtValue">50%</output></div><input id="ambientFaceAmt" type="range" min="0" max="100" value="50"></div><div class="field" id="idleFaceRow"><div class="fieldhead"><label for="idleFaceInput">가끔 짓는 표정</label><i class="helpMark" hidden data-help-short="아무도 만지지 않으면 몇 초에 한 번 짓고 풀립니다."></i></div><select id="idleFaceInput"></select></div><div class="field" id="idleEveryRow"><div class="fieldhead"><span>얼마나 자주</span></div><div class="selOp" id="idleEvery" role="radiogroup" aria-label="가끔 짓는 표정 빈도"><label><input type="radio" name="idleEvery" value="rare">가끔</label><label><input type="radio" name="idleEvery" value="mid" checked>보통</label><label><input type="radio" name="idleEvery" value="often">자주</label></div></div><p class="mini faceOffNote" id="faceOffNote" hidden>움직임 켜기가 꺼져 있어 평소 표정·가끔 짓는 표정도 쉬고 있습니다.</p></div>
  <div class="field" hidden><div class="fieldhead"><label for="ambientLight">조명 숨쉬기</label><output id="ambientLightVal">25%</output></div><input id="ambientLight" type="range" min="0" max="100" value="0"></div>
  </div>
 </div>
@@ -6194,9 +6193,6 @@ function paintFaceOptions(){
  $('idleFaceInput').value=faceRefParse(ambient.idleFace)?ambient.idleFace:'';
  for(const r of document.querySelectorAll('input[name="idleEvery"]'))r.checked=r.value===ambient.idleEvery;
  $('idleEveryRow').hidden=!ambient.idleFace;
- // E10을 화면에 적는다: 평소·가끔 표정은 '움직임 켜기'를 따른다
- $('faceOffNote').hidden=ambient.enabled;
- for(const id of ['ambientFaceInput','idleFaceInput'])$(id).closest('.field').classList.toggle('dim',!ambient.enabled);
  $('ambientFaceAmt').value=ambient.faceAmt;$('ambientFaceAmtValue').textContent=ambient.faceAmt+'%';
  $('ambientFaceAmtRow').hidden=!$('ambientFaceInput').value;
  const z=getSelected();if(z)paintFaceRows(z);
@@ -6457,7 +6453,7 @@ function faceActive(){
  if(faceLive&&faces[faceLive.k]){const e=faces[faceLive.k].exprs[faceLive.id];return faceLastActive=e?[{k:faceLive.k,expr:{...e,earBl:e.ear?e.bl:0},amount:faceLive.amount,mix:new Map([[faceLive.id,1]]),more:0}]:[]}
  const per=new Map(),more=new Map();
  const add=(ref,amt,kind)=>{const r=faceRefParse(ref);if(!r||!(amt>.002))return;if(!per.has(r.k))per.set(r.k,{base:new Map(),touch:new Map()});const m=per.get(r.k)[kind];m.set(r.id,(m.get(r.id)||0)+amt)};
- if(gameIdle){if(gameIdle.ref)add(gameIdle.ref,gameIdle.amt,'base')}else if(ambient.enabled&&ambient.face)add(ambient.face,ambient.faceAmt/100,'base');
+ if(gameIdle){if(gameIdle.ref)add(gameIdle.ref,gameIdle.amt,'base')}else if(ambient.face)add(ambient.face,ambient.faceAmt/100,'base');// 메뉴 개편 ②(12-19): 평소·가끔 표정은 '전체 움직임 켜기'와 따로(얼굴 메뉴 소속)
  if(gameFaceTemp){const a=gameFaceTempAmount();if(a>0){add(gameFaceTemp.ref,a,'touch');idleFace.lastTouch=elapsed}}
  for(let k=0;k<faces.length;k++)if(gameFxActive(k)&&!per.has(k))per.set(k,{base:new Map(),touch:new Map()});// 게임 외부 FX만 있는 얼굴도 그린다
  for(const z of zones){
@@ -6478,7 +6474,7 @@ function faceActive(){
    else add(z.tapFace,Math.min(1,amt*(1+.15*cw)+(lv>1?.1*(lv-1):0)),'touch');// 더 진하게: +15%(그 이상의 효과는 6단계)
   }
  }
- if(ambient.enabled&&ambient.idleFace)add(ambient.idleFace,idleFaceAmount(),'base');
+ if(ambient.idleFace)add(ambient.idleFace,idleFaceAmount(),'base');
  const out=[];
  for(const [k,{base,touch}] of per){
   const mix=new Map(base);let lead=0;
