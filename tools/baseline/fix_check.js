@@ -317,7 +317,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     await page.setInputFiles('#sfxFile', [A, B]); await page.waitForTimeout(200);
     const snd = await page.evaluate(() => window.MotionPadDebug.dev.sounds());
     await page.evaluate(() => { const s = document.getElementById('sfxTypeInput'); s.value = 'wood'; s.dispatchEvent(new Event('change')); });
-    await page.evaluate(() => { const d = document.getElementById('materialPanel'); d.closest('#zonesPanel').open = true; d.open = true; }); await page.waitForTimeout(150);
+    await page.evaluate(() => { const d = document.getElementById('materialPanel'); d.parentElement.closest('details').open = true; d.open = true; }); await page.waitForTimeout(150);
     const mode1 = await page.evaluate(() => window.MotionPadDebug.dev.mode());
     await page.click('#matAdd'); await page.click('#matAdd');
     await page.evaluate(ids => { document.querySelectorAll('#matList .matSfx').forEach((s, i) => { s.value = ids[i]; s.dispatchEvent(new Event('change')); }); }, snd.map(s => s.id));

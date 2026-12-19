@@ -883,12 +883,6 @@ button[data-help]:hover::before{color:var(--ink)}
 <div class="field"><div class="fieldhead"><label for="pivotStrengthInput">축 영향 범위</label><output id="pivotStrengthValue">60%</output></div><input id="pivotStrengthInput" type="range" min="0" max="100" value="60"></div>
 </details>
 </div>
-<details id="materialPanel"><summary>재질 · 터치 소리 <span class="count" id="materialCount"></span><i class="helpMark" hidden data-help-short="옷·맨살처럼 만지는 곳마다 다른 소리." data-help="그림 위에 재질(옷·맨살·머리카락 등)을 칠해 두면, 만진 자리의 재질 소리가 납니다. 움직임 영역과는 따로입니다. 칠은 이 칸을 펼쳤을 때만 보입니다. 칠하지 않은 곳은 영역 효과음, 그다음 전체 효과음을 따릅니다. 착장 레이어에는 재질을 통째로 줄 수 있습니다(4. 착장 레이어). 레이어는 맞은 자리 빨개짐을 막지만, 이름이 skin으로 시작하는 재질을 준 레이어(헤드 등 피부 그림)는 몸처럼 붉어집니다."></i></summary>
-<ul class="layerList" id="matList" aria-label="재질 목록"></ul><p class="micro" id="matEmpty">아직 재질이 없습니다. 이름(영문)은 게임에 알려 주는 ID입니다.</p>
-<div class="matActions"><button class="btn" id="matAdd" type="button">재질 추가</button><button class="btn" id="matClear" type="button">칠 모두 지우기</button></div>
-<div class="selOp" id="matToolRow" role="radiogroup" aria-label="재질 도구"><label><input type="radio" name="matTool" value="paint" checked>칠하기</label><label><input type="radio" name="matTool" value="fill">색으로 채우기</label><label><input type="radio" name="matTool" value="erase">지우기</label></div>
-<div class="field" id="matTolRow" hidden><div class="fieldhead"><label for="matTolerance">채우기 범위</label><output id="matTolValue">30</output></div><input id="matTolerance" type="range" min="2" max="128" value="30" step="1"></div>
-</details>
 </details>
 
 <section class="faceBox" id="facePanel" aria-labelledby="faceTitle">
@@ -983,13 +977,19 @@ button[data-help]:hover::before{color:var(--ink)}
 </details>
 </div>
 </details>
-<details id="layerPanel"><summary>4. 착장 레이어 <span class="count" id="layerCount"></span></summary>
+<details id="layerPanel"><summary>4. 레이어 · 재질 <span class="count" id="layerCount"></span></summary>
 <p class="mini">그림과 같은 캔버스 크기로 그린 투명 PNG(옷·모자 등)를 겹칩니다. 캐릭터와 같이 움직이고, 목록 위가 맨 앞입니다.</p>
 <ul class="layerList" id="layerList"></ul><div class="empty" id="layerEmpty">아직 레이어가 없습니다.</div>
 <div class="layerActions"><button class="btn" id="layerAdd" type="button">레이어 불러오기…</button></div>
 <div class="field"><div class="fieldhead"><label for="layerTransition">보이기를 바꿀 때</label><i class="helpMark" hidden data-help-short="게임에서 옷이 사라지는 모습 미리보기(0.6초)."></i></div><select id="layerTransition"><option value="none">바로</option><option value="fade">페이드</option><option value="sparkle">반짝</option></select></div>
 <p class="mini">눈 = 지금 편집 화면에 보이기 · 시작 때 보임 = 게임을 시작할 때 보일지(ov_로 시작하면 처음엔 숨김) · 글자 칸 = 게임과 약속한 ID(영문·숫자·_)</p>
 <input type="file" id="layerFile" accept="image/png,image/webp" multiple hidden>
+<details id="materialPanel"><summary>재질 · 터치 소리 <span class="count" id="materialCount"></span><i class="helpMark" hidden data-help-short="옷·맨살처럼 만지는 곳마다 다른 소리." data-help="그림 위에 재질(옷·맨살·머리카락 등)을 칠해 두면, 만진 자리의 재질 소리가 납니다. 움직임 영역과는 따로입니다. 칠은 이 칸을 펼쳤을 때만 보입니다. 칠하지 않은 곳은 영역 효과음, 그다음 전체 효과음을 따릅니다. 위 착장 레이어에는 재질을 통째로 줄 수 있습니다(레이어 줄의 재질 칸). 레이어는 맞은 자리 빨개짐을 막지만, 이름이 skin으로 시작하는 재질을 준 레이어(헤드 등 피부 그림)는 몸처럼 붉어집니다."></i></summary>
+<ul class="layerList" id="matList" aria-label="재질 목록"></ul><p class="micro" id="matEmpty">아직 재질이 없습니다. 이름(영문)은 게임에 알려 주는 ID입니다.</p>
+<div class="matActions"><button class="btn" id="matAdd" type="button">재질 추가</button><button class="btn" id="matClear" type="button">칠 모두 지우기</button><button class="btn" id="matSoundBtn" type="button" data-dialog="soundDialog" title="효과음 고르기·내 소리 불러오기(위 메뉴 ‘소리’와 같음)">소리 상자…</button></div>
+<div class="selOp" id="matToolRow" role="radiogroup" aria-label="재질 도구"><label><input type="radio" name="matTool" value="paint" checked>칠하기</label><label><input type="radio" name="matTool" value="fill">색으로 채우기</label><label><input type="radio" name="matTool" value="erase">지우기</label></div>
+<div class="field" id="matTolRow" hidden><div class="fieldhead"><label for="matTolerance">채우기 범위</label><output id="matTolValue">30</output></div><input id="matTolerance" type="range" min="2" max="128" value="30" step="1"></div>
+</details>
 </details>
 <div class="maskDisplay"><label>선택 영역 색상 <input id="maskColorInput" type="color" value="#45d8a9"></label><label>투명도 <input id="maskOpacityInput" type="range" min="0" max="85" value="32"><output id="maskOpacityValue">32%</output></label></div></aside></main>
 
@@ -5488,6 +5488,8 @@ $('materialPanel').addEventListener('toggle',()=>{
  if($('materialPanel').open){paintMaterials();setMode('material');if(!materials.length)setStatus('재질: ‘재질 추가’를 누른 뒤 옷·맨살처럼 소리가 다른 곳을 칠하세요.')}
  else if(mode==='material')setMode(lastEditTool);
 });
+// 메뉴 개편 ③(12-19): 재질 칸은 '4. 레이어 · 재질' 안에 있다. 바깥 칸을 접으면 재질 칸도 접어 칠하기 도구를 끝낸다.
+$('layerPanel').addEventListener('toggle',()=>{if(!$('layerPanel').open&&$('materialPanel').open)$('materialPanel').open=false});
 $('sfxFileBtn').onclick=()=>$('sfxFile').click();
 $('sfxFile').onchange=e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)addSoundFiles(files)};
 paintSoundBox();

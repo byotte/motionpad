@@ -315,6 +315,8 @@ $('materialPanel').addEventListener('toggle',()=>{
  if($('materialPanel').open){paintMaterials();setMode('material');if(!materials.length)setStatus('재질: ‘재질 추가’를 누른 뒤 옷·맨살처럼 소리가 다른 곳을 칠하세요.')}
  else if(mode==='material')setMode(lastEditTool);
 });
+// 메뉴 개편 ③(12-19): 재질 칸은 '4. 레이어 · 재질' 안에 있다. 바깥 칸을 접으면 재질 칸도 접어 칠하기 도구를 끝낸다.
+$('layerPanel').addEventListener('toggle',()=>{if(!$('layerPanel').open&&$('materialPanel').open)$('materialPanel').open=false});
 $('sfxFileBtn').onclick=()=>$('sfxFile').click();
 $('sfxFile').onchange=e=>{const files=[...e.target.files||[]];e.target.value='';if(files.length)addSoundFiles(files)};
 paintSoundBox();
