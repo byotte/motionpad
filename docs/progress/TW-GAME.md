@@ -35,6 +35,7 @@
 | 12-15 | tw #20 (PR) · mp #26 | 게임 → 우리 | MOTIONPAD.md 2.4 변경: `ov_` 덧그림은 최대 1장(`ov_afterglow` 없앰, 홍조 `ov_flush`는 HARD 2막 도중 켜서 클리어까지 두고 표정만 `mp:face`로 바꿈, 땀·자국은 그림에 안 넣음). **2막 교체 레이어** 새 개념: 2막 시작 순간 `base_white_act2` 켜고 `base_white_nocut` 끔(둘 다 `transition:'none'`, 16ms 병합으로 한 번에) | tw #20 열림, mp #26 열림. MotionPad 코드 변경 없음 |
 | 12-16 | tw #22 | 우리 → 게임 | 제안: 영역의 소속 레이어(`layer`). 게임이 켰고 소속 레이어가 보일 때만 반응, 덮인 자리는 아래 영역이 받음. 게임 코드 변경 없음 | 열림 (`zone-layer.md`) |
 | 12-16 | mp #34 | 게임 → 우리 | 버그: `mp:fx tears:true` 눈물이 호흡·흔들림 때 눈에서 어긋남(편집기는 정상) | 원인: 얼굴 이펙트 층이 영역 움직임만 따라가고 그림 전체 숨쉬기·흔들림(`mp:ambient`)은 몰랐다. 1스테이지 장면은 편집기에서 ambient가 꺼져 있어 안 보였을 뿐. 땀·💢·하트·반짝이도 같이 고쳐짐. 규격 변경 없음 |
+| 12-19 | tw #25 | 우리 → 게임 | 알림: 메뉴 개편 ②로 `mp:ambient { enabled:false }`가 평소·가끔 표정을 더는 멈추지 않음. 대신 `mp:idleFace`가 장면의 평소·가끔 표정을 둘 다 맡음(`none`이면 없음). 지금 게임 동작은 같음 | 열림. mp PR #36 머지 뒤 플레이어 복사 필요 |
 
 ## MotionPad 쪽 관련 문서
 - 구현 계획·기록: `docs/design/game-player-spec.md`(5장 단계), `game-A.md`~`game-EFG.md`, `game-layer16.md`, `sound-material.md`.
