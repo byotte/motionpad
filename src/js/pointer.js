@@ -61,7 +61,7 @@ const co=Math.cos(angle||0),si=Math.sin(angle||0);
 const transformPin=([x,y])=>{const ax=(x-origin.x)*scale,ay=(y-origin.y)*scale;return [clamp(z.x+ax*co-ay*si,0,1),clamp(z.y+ax*si+ay*co,0,1)]};
 if(origin.pivotX!=null&&origin.pivotY!=null){const pin=transformPin([origin.pivotX,origin.pivotY]);z.pivotX=pin[0];z.pivotY=pin[1]}
 if(origin.spine?.length){z.spine=origin.spine.map(transformPin);z.chainNodes=null}
-if(origin.branch?.length){z.branch=origin.branch.map(transformPin);z.branchNodes=null}
+
 if(origin.extraPivots?.length)z.extraPivots=origin.extraPivots.map(transformPin)
 if(z.kind==='brush'){const co=Math.cos(angle||0),si=Math.sin(angle||0);z.strokes=origin.strokes.map(st=>({r:clamp(st.r*scale,.004,.5),points:st.points.map(([x,y])=>{const ax=(x-origin.x)*scale,ay=(y-origin.y)*scale;return [clamp(z.x+ax*co-ay*si,0,1),clamp(z.y+ax*si+ay*co,0,1)]})}));recalcBounds(z);z.rot=0;z.scale=1}
 if(z.kind==='polygon'){const co=Math.cos(angle||0),si=Math.sin(angle||0);z.polygon=origin.polygon.map(([x,y])=>{const ax=(x-origin.x)*scale,ay=(y-origin.y)*scale;return [clamp(z.x+ax*co-ay*si,0,1),clamp(z.y+ax*si+ay*co,0,1)]});recalcPolygon(z);z.rot=r;z.scale=1}markMask()}
@@ -87,7 +87,6 @@ function shapeTransform(z,origin,sx,sy,angle,dx=0,dy=0){
  const map=([x,y])=>{const X=x*A-f.cx,Y=y-f.cy,lx=(X*c0-Y*s0)*sx,ly=(X*s0+Y*c0)*sy;return [clamp((ncx+lx*c1-ly*s1)/A,0,1),clamp(ncy+lx*s1+ly*c1,0,1)]};
  if(origin.pivotX!=null&&origin.pivotY!=null)[z.pivotX,z.pivotY]=map([origin.pivotX,origin.pivotY]);
  if(origin.spine?.length){z.spine=origin.spine.map(map);z.chainNodes=null}
- if(origin.branch?.length){z.branch=origin.branch.map(map);z.branchNodes=null}
  if(origin.extraPivots?.length)z.extraPivots=origin.extraPivots.map(map);
  if(z.kind==='ellipse'){z.x=clamp(ncx,.01,.99);z.y=clamp(ncy,.01,.99);z.rx=clamp(origin.rx*sx,.009,.5);z.ry=clamp(origin.ry*sy,.009,.5);z.rot=f.rot+angle}
  else if(z.kind==='polygon'){z.polygon=origin.polygon.map(map);recalcPolygon(z);z.rot=f.rot+angle;z.scale=1}
@@ -182,7 +181,7 @@ e.preventDefault();try{overlay.setPointerCapture(e.pointerId)}catch(_){}
    const first=end||(!segmented&&!enclose&&magnetPoint(p))||[p.x,p.y];
    gesture={type:'lasso',segmented,enclose,points:[first],last:end?{x:end[0],y:end[1]}:p};return;
   }
-  if(mode==='spine'||mode==='branch'||mode==='flowdir'){
+  if(mode==='spine'||mode==='flowdir'){
     if(!getSelected()){setStatus('먼저 영역을 선택하세요.');return}
     gesture={type:mode,points:[[p.x,p.y]],last:p};return;
   }
@@ -216,7 +215,7 @@ overlay.addEventListener('pointermove',e=>{
     if(e.shiftKey||z.kind==='raster'){const k=Math.max(sx,sy);sx=sy=k}
     shapeTransform(z,g.origin,sx,sy,0);return;
   }
-  if(['brush','erase','lasso','spine','branch','flowdir','faceBrow','faceEar'].includes(g.type)){
+  if(['brush','erase','lasso','spine','flowdir','faceBrow','faceEar'].includes(g.type)){
     const q=g.points[g.points.length-1],prev=g.type==='lasso'?g.last:{x:q[0],y:q[1]},d=pixelDistance(p,prev);
     if(!g.enclose&&d>Math.max(75,Math.min(renderWidth,renderHeight)*.18)){g.jumped=true;return}
     if(g.type==='lasso'){extendLasso(g,p);return}
@@ -327,10 +326,6 @@ function finishPointer(e,cancelled=false){
       z.pivotEnabled=true;z.pivotX=z.spine[0][0];z.pivotY=z.spine[0][1];z.chainNodes=null;
       updateUI();scheduleSave();gesture=null;setMode(placeReturn);setStatus('가이드 선을 지정했습니다. 시작점은 고정되고 끝부분이 늦게 반응합니다.');return;
     }gesture=null;return;
-  }
-  if(g.type==='branch'){
-    const z=getSelected();if(z&&!z.locked&&g.points.length>=2){remember();z.branch=Array.from({length:5},(_,i)=>spinePoint(g.points,i/4));z.branchNodes=null;updateUI();scheduleSave();setStatus('가지 선을 지정했습니다. 시작점은 분기점으로 유지됩니다.')}
-    gesture=null;setMode(placeReturn);return;
   }
   if(g.type==='flowdir'){
     const z=getSelected();if(z&&!z.locked&&g.points.length>=2){remember();const a=g.points[0],b=g.points[g.points.length-1];

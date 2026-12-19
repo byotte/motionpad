@@ -38,7 +38,7 @@ uniform vec2 u_imgSize;
 uniform float u_aspect;// 그림 가로/세로(회전을 화소 기준으로)
 uniform float u_baseExclude;
 uniform vec4 u_zone[12],u_motion[12],u_fx[12],u_tap[12],u_pivot[12],u_flow[12],u_spine[12],u_spinemotion[12];
-uniform vec4 u_chainMid[12],u_branchLine[12],u_branchMotion[12],u_pivotExtra[12],u_pull[12];
+uniform vec4 u_chainMid[12],u_pivotExtra[12],u_pull[12];
 uniform int u_count;
 uniform float u_time,u_ambT;
 uniform vec4 u_ambient;
@@ -182,12 +182,6 @@ void main(){
      float tipWeight=smoothstep(.40,.99,t);
      float midWeight=sin(3.14159265*t);
      local+=(mid.xy*midWeight+st.xy*tipWeight)*proximity*pivotWeight;
-   }
-   vec4 bl=u_branchLine[i],bm=u_branchMotion[i];
-   if(bm.z>.5){
-     float t=0.0;
-     float prox=1.0-smoothstep(.026,.13,pointToSegment(v_uv,bl.xy,bl.zw,t));
-     local+=bm.xy*t*t*prox*pivotWeight;
    }
    float age=tap.z;
    if(age>=0.0&&age<1.6){

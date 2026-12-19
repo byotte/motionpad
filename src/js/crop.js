@@ -62,7 +62,7 @@ function cropZone(z,c,rUnit){
  [out.x,out.y]=P(z.x,z.y);[out.baseX,out.baseY]=P(z.baseX??z.x,z.baseY??z.y);
  out.rx=z.rx/c.w;out.ry=z.ry/c.h;
  if(Number.isFinite(z.pivotX)){[out.pivotX,out.pivotY]=P(z.pivotX,z.pivotY)}
- out.extraPivots=(z.extraPivots||[]).map(arr);out.spine=(z.spine||[]).map(arr);out.branch=(z.branch||[]).map(arr);
+ out.extraPivots=(z.extraPivots||[]).map(arr);out.spine=(z.spine||[]).map(arr);
  const vector=z.kind==='polygon'||(z.kind==='ellipse'&&Math.abs(z.rot||0)<.01);
  if(z.kind==='polygon')out.polygon=z.polygon.map(arr);
  if(!vector){// 붓·래스터·기울인 타원: 옛 마스크를 새 격자로 다시 찍는다

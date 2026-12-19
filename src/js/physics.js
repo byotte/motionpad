@@ -23,14 +23,14 @@ const MotionPhysics=Object.freeze({
   },
   chain(z,key,count,dt,t,wind,motion,anchorShift=[0,0]){
     const points=z[key];if(!Array.isArray(points)||points.length<2)return {tip:[0,0],mid:[0,0]};
-    const store=key==='branch'?'branchNodes':'chainNodes';
+    const store='chainNodes';
     if(!z[store]||z[store].length!==count){z[store]=Array.from({length:count},(_,i)=>{const p=spinePoint(points,i/(count-1));return {x:p[0],y:p[1],vx:0,vy:0}})}
     const nodes=z[store],k=clamp((z.spring||14),3,30),delay=(z.windDelay??50)/100;
     nodes[0].x=points[0][0]+anchorShift[0];nodes[0].y=points[0][1]+anchorShift[1];nodes[0].vx=nodes[0].vy=0;
     for(let i=1;i<count;i++){
       const f=i/(count-1),p=spinePoint(points,f),prev=nodes[i-1];
       const phaseLag=delay*f*1.0;
-      const wave=this.wave(t*(z.windSpeed||1)*1.7-phaseLag*2.1,(z.phase||0)+(key==='branch'?.85:0));
+      const wave=this.wave(t*(z.windSpeed||1)*1.7-phaseLag*2.1,(z.phase||0));
       const dir=(z.windAngle||0)*Math.PI/180;
       const wiggle=clamp((z.windStrength||0)/100,0,1.65)*.007*wave*f*f;
       const toward=[p[0]+anchorShift[0]+(wind[0]+motion[0])*(f*f)+Math.cos(dir)*wiggle,
@@ -83,16 +83,9 @@ const MotionPhysics=Object.freeze({
     z.motionY=clamp(z.physY+idleY+w[1]*.42,-.048,.048);
     z.motionScale=clamp(z.physScale+idleScale,-.08,.08);
     const main=this.chain(z,'spine',6,dt,t,w,[z.physX,z.physY],[0,0]);
-    let branchAnchor=[0,0];
-    if(z.branch?.length>=2&&z.spine?.length>=2&&z.chainNodes?.length){
-      const root=z.branch[0];let best=Infinity,idx=0;
-      for(let i=0;i<z.chainNodes.length;i++){const p=spinePoint(z.spine,i/(z.chainNodes.length-1));const d=Math.hypot(p[0]-root[0],p[1]-root[1]);if(d<best){best=d;idx=i}}
-      if(best<.16){const base=spinePoint(z.spine,idx/(z.chainNodes.length-1));branchAnchor=[z.chainNodes[idx].x-base[0],z.chainNodes[idx].y-base[1]]}
-    }
-    const branch=this.chain(z,'branch',5,dt,t,w,[z.physX*.38,z.physY*.38],branchAnchor);
-    z.spineTip=main.tip;z.spineMid=main.mid;z.branchTip=branch.tip;
+    z.spineTip=main.tip;z.spineMid=main.mid;
     z.physicsOutput={x:z.motionX,y:z.motionY,scale:z.motionScale,windX:w[0],windY:w[1],
-      spineTip:main.tip,spineMid:main.mid,branchTip:branch.tip};
+      spineTip:main.tip,spineMid:main.mid};
     return z.physicsOutput;
   }
 });
