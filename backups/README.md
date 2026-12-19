@@ -50,7 +50,10 @@
 | skin 레이어 붉어짐 | `d633737` | skin 재질 레이어는 빨개짐을 막지 않음 (직전 = `7acca5a`) | `docs/progress/sound-material.md` |
 | 영역의 소속 레이어 | `7610c95` | 영역이 소속 레이어가 보일 때만 움직이고 터치 (직전 = `fea7714`) | `docs/progress/zone-layer.md` |
 | 눈물이 숨쉬기 따라가기 | `ebe3d4e` | 얼굴 이펙트(눈물 등)가 그림 전체 숨쉬기·흔들림을 따라감, mp #34 (직전 = `00779d7`) | `docs/progress/TW-GAME.md` |
-| 가지 선 제거 | `2ef9516` | 숨겨져 쓸 수 없던 가지 선을 셰이더·물리·화면에서 뺌, 영역당 uniform 13→11 (직전 = `de1e7a5`) | `docs/progress/BACKLOG.md` |
+| 가지 선 제거 | `2ef9516` | 숨겨져 쓸 수 없던 가지 선을 셰이더·물리·화면에서 뺌, 영역당 uniform 13→11 (직전 = `de1e7a5`) | `docs/progress/menu-3.md` |
+| 메뉴 개편 ① 전체 움직임 | `31db190` | '3. 몸체 움직이기' → '1. 영역' 맨 위 '전체 움직임' 칸, 번호 4→3·5→4 (직전 = `a78635b`, PR #36 머지) | `docs/progress/menu-3.md` |
+| 메뉴 개편 ② 표정 | `181a18b`·`7491c0a` | 평소·가끔 표정 → '2. 얼굴', 움직임 켜기와 떼기, 게임 mp:idleFace가 가끔 표정도 맡음 (직전 = `31db190`) | `docs/progress/menu-3.md` |
+| 메뉴 개편 ③ 재질 | `170357d` | 재질 · 터치 소리 → '4. 레이어 · 재질' 안, 소리 상자 바로가기 (직전 = `7491c0a`) | `docs/progress/menu-3.md` |
 
 통째로 작업 전으로 돌리려면(배포본만): 위 백업 html을 `motionpad.html`로 복사해 올리면 된다. 소스까지 돌리려면 `git revert`를 위 표 아래에서 위 순서로.
 

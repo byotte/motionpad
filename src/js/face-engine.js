@@ -220,7 +220,7 @@ function faceActive(){
  if(faceLive&&faces[faceLive.k]){const e=faces[faceLive.k].exprs[faceLive.id];return faceLastActive=e?[{k:faceLive.k,expr:{...e,earBl:e.ear?e.bl:0},amount:faceLive.amount,mix:new Map([[faceLive.id,1]]),more:0}]:[]}
  const per=new Map(),more=new Map();
  const add=(ref,amt,kind)=>{const r=faceRefParse(ref);if(!r||!(amt>.002))return;if(!per.has(r.k))per.set(r.k,{base:new Map(),touch:new Map()});const m=per.get(r.k)[kind];m.set(r.id,(m.get(r.id)||0)+amt)};
- if(gameIdle){if(gameIdle.ref)add(gameIdle.ref,gameIdle.amt,'base')}else if(ambient.enabled&&ambient.face)add(ambient.face,ambient.faceAmt/100,'base');
+ if(gameIdle){if(gameIdle.ref)add(gameIdle.ref,gameIdle.amt,'base')}else if(ambient.face)add(ambient.face,ambient.faceAmt/100,'base');// 메뉴 개편 ②(12-19): 평소·가끔 표정은 '전체 움직임 켜기'와 따로(얼굴 메뉴 소속)
  if(gameFaceTemp){const a=gameFaceTempAmount();if(a>0){add(gameFaceTemp.ref,a,'touch');idleFace.lastTouch=elapsed}}
  for(let k=0;k<faces.length;k++)if(gameFxActive(k)&&!per.has(k))per.set(k,{base:new Map(),touch:new Map()});// 게임 외부 FX만 있는 얼굴도 그린다
  for(const z of zones){
@@ -241,7 +241,7 @@ function faceActive(){
    else add(z.tapFace,Math.min(1,amt*(1+.15*cw)+(lv>1?.1*(lv-1):0)),'touch');// 더 진하게: +15%(그 이상의 효과는 6단계)
   }
  }
- if(ambient.enabled&&ambient.idleFace)add(ambient.idleFace,idleFaceAmount(),'base');
+ if(ambient.idleFace&&!gameIdle)add(ambient.idleFace,idleFaceAmount(),'base');// 게임이 mp:idleFace로 평소 표정을 정하면 장면의 가끔 표정도 쉰다(게임이 표정을 맡음)
  const out=[];
  for(const [k,{base,touch}] of per){
   const mix=new Map(base);let lead=0;

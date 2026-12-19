@@ -317,7 +317,7 @@ for f,k in ((sys.argv[3],6),(sys.argv[4],11)):
     await page.setInputFiles('#sfxFile', [A, B]); await page.waitForTimeout(200);
     const snd = await page.evaluate(() => window.MotionPadDebug.dev.sounds());
     await page.evaluate(() => { const s = document.getElementById('sfxTypeInput'); s.value = 'wood'; s.dispatchEvent(new Event('change')); });
-    await page.evaluate(() => { const d = document.getElementById('materialPanel'); d.closest('#zonesPanel').open = true; d.open = true; }); await page.waitForTimeout(150);
+    await page.evaluate(() => { const d = document.getElementById('materialPanel'); d.parentElement.closest('details').open = true; d.open = true; }); await page.waitForTimeout(150);
     const mode1 = await page.evaluate(() => window.MotionPadDebug.dev.mode());
     await page.click('#matAdd'); await page.click('#matAdd');
     await page.evaluate(ids => { document.querySelectorAll('#matList .matSfx').forEach((s, i) => { s.value = ids[i]; s.dispatchEvent(new Event('change')); }); }, snd.map(s => s.id));
@@ -573,6 +573,23 @@ c=Image.new("RGBA",(800,1000),(0,0,0,0));c.paste((60,90,200,255),(150,500,650,75
     const keys = m ? [...m[1].matchAll(/"([a-z-]+)":/g)].map(x => x[1]).sort().join(',') : '';
     log.push('터치 파일 효과음 ' + keys);
     report('f', ui === 'boing/0:shy/often' && peak > 4 && keys === 'ball,boing' && !page.errors.length, log.join(' · ') + (page.errors[0] || ''));
+  },
+  // 메뉴 개편 ②(12-19): 평소·가끔 표정은 얼굴 메뉴에 있고, '전체 움직임 켜기'를 꺼도 계속 나온다.
+  async f2(browser) {
+    const page = await newPage(browser), log = [];
+    const P = (x, y) => ({ x: x / 800, y: y / 1000 });
+    const eye = (cx) => ({ points: [P(cx - 30, 400), P(cx + 30, 400), P(cx, 372), P(cx, 428)], protection: [], cover: 24, curve: 0 });
+    await openProject(page, project(dataURL(FIXTURE), [Object.assign({}, ZONE, { auto: false, breath: 0, x: .2, y: .85, rx: .08, ry: .06 })], { blink: { eyes: [eye(345), eye(450)], speed: 100, interval: 30 },// 볼에서 먼 곳의 멈춘 영역: 볼 색 변화는 표정에서만
+      faces: { on: true, list: [{ mouth: { l: P(385, 465), r: P(415, 465), c: P(400, 472) }, brows: [[P(315, 358), P(350, 352), P(385, 355)], [P(415, 355), P(450, 352), P(485, 358)]] }] },
+      ambient: { enabled: false, breath: 0, sway: 0, face: '', faceAmt: 50, idleFace: '0:shy', idleEvery: 'often' } }), 'f2');
+    const where = await page.evaluate(() => [!!document.getElementById('idleFaceInput').closest('#facePanel'), !!document.getElementById('ambientFaceInput').closest('#facePanel'), document.getElementById('ambientOn').checked].join('/'));
+    log.push('얼굴 메뉴 안/움직임 켜기 ' + where);
+    const grab = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => { const v = document.getElementById('view'), c = document.createElement('canvas'); c.width = 200; c.height = 250; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 200, 250); r([...g.getImageData(76, 108, 14, 12).data]); })));
+    const diff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return d / (a.length / 4); };
+    const first = await grab(); let peak = 0;
+    for (let i = 0; i < 24 && peak <= 4; i++) { await page.waitForTimeout(500); peak = Math.max(peak, diff(first, await grab())); }// 무거울 때도 한 번은 짓도록 최대 12초
+    log.push('움직임 꺼짐에서 가끔 표정 볼 색 변화 최대 ' + peak.toFixed(1));
+    report('f2', where === 'true/true/false' && peak > 4 && !page.errors.length, log.join(' · ') + (page.errors[0] || ''));
   },
 
 
