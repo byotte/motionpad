@@ -59,7 +59,6 @@ const ZONE_FIELDS=[
  {key:'pivotY',save:z=>z.pivotY,read:z=>clamp(zNum(z.pivotY,z.y??.5),0,1),snap:z=>z.pivotY},
  num('pivotStrength',60,0,100,{input:'pivotStrengthInput',output:'pivotStrengthValue',fmt:pct}),
  {key:'spine',save:z=>z.spine,read:z=>zPoints(z.spine,40,.5),snap:z=>copyPoints(z.spine)},
- {key:'branch',save:z=>z.branch,read:z=>zPoints(z.branch,30,.5),snap:z=>copyPoints(z.branch)},
  {key:'extraPivots',save:z=>z.extraPivots,read:z=>zPoints(z.extraPivots,2,.5),snap:z=>copyPoints(z.extraPivots)},
  num('windStrength',0,0,165,{input:'windStrengthInput',output:'windStrengthValue',fmt:v=>`${Math.round(v/1.65)}%`}),// 3-M: 상한을 올렸다(예전 100 = 지금 약 60%)
  num('windAngle',0,-180,180,{input:'windAngleInput',output:'windAngleValue',fmt:v=>`${v}°`}),
@@ -90,7 +89,7 @@ const ZONE_FIELDS=[
  {key:'comboFace',save:z=>z.comboFace,read:z=>faceRefOk(z.comboFace)?z.comboFace:'0:angry',ui:{input:'comboFaceInput',fromInput:x=>x}},
 ];
 // 저장하지 않는 실행 중 상태(물리·터치). 불러올 때마다 초기화된다.
-function zoneRuntime(i){return {s:0,v:0,phase:i*1.7+.2,hitDX:0,hitDY:1,hitPulse:0,hitX:.5,hitY:.5,grabX:.5,grabY:.5,hitAt:-20,hitPower:0,physX:0,physY:0,physVX:0,physVY:0,physScale:0,physSV:0,dragging:false,desiredX:0,desiredY:0,desiredScale:0,chainNodes:null,branchNodes:null,spineTip:[0,0],spineMid:[0,0],branchTip:[0,0],windX:0,windY:0,physicsOutput:null}}
+function zoneRuntime(i){return {s:0,v:0,phase:i*1.7+.2,hitDX:0,hitDY:1,hitPulse:0,hitX:.5,hitY:.5,grabX:.5,grabY:.5,hitAt:-20,hitPower:0,physX:0,physY:0,physVX:0,physVY:0,physScale:0,physSV:0,dragging:false,desiredX:0,desiredY:0,desiredScale:0,chainNodes:null,spineTip:[0,0],spineMid:[0,0],windX:0,windY:0,physicsOutput:null}}
 const ZONE_UI=ZONE_FIELDS.filter(f=>f.ui);
 function clean(z){const out={};for(const f of ZONE_FIELDS)out[f.key]=f.save(z);return out}
 function sanitize(z,i){const kind=['brush','ellipse','raster','polygon'].includes(z.kind)?z.kind:'ellipse';const n=zNum;

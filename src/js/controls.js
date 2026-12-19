@@ -1,7 +1,7 @@
 // Ambient and audio UI are deliberately independent of the selected region.
 // 영역을 그리거나 고치는 도구를 쓰는 동안은 그림이 저절로 움직이지 않게(움직이면 어디를 그리는지 헷갈린다). 터치 반응은 그대로.
 let motionCalm=1;
-const CALM_MODES=['brush','erase','wand','lasso','ellipse','edit','pivot','extraPivot','spine','branch','faceMouth','faceBrow','faceEar'];
+const CALM_MODES=['brush','erase','wand','lasso','ellipse','edit','pivot','extraPivot','spine','faceMouth','faceBrow','faceEar'];
 const AMBIENT_DEFAULT={enabled:true,breath:35,sway:30,light:0,face:'',faceAmt:50,idleFace:'',idleEvery:'mid'};// F-3 idleFace·idleEvery: 가끔 짓는 표정
 const ambient={...AMBIENT_DEFAULT};// 3-M: 조명 숨쉬기는 체감되지 않아 뺐다(늘 0)
 let playerVisible=true, sfxType=SFX_DEFAULT, zoomLevel=1,panX=0,panY=0;
@@ -164,10 +164,10 @@ for(const group of [document.querySelector('.stagebar .modegroup'),document.quer
  if(touchPreview){setTouchPreview(false);if(tool.dataset.mode===mode){event.stopImmediatePropagation();setStatus('하던 작업으로 돌아왔습니다.');}return;}
  if(tool.dataset.mode===mode)event.stopImmediatePropagation();
 },true);
-const PLACE_MODES=['pivot','extraPivot','spine','branch','faceMouth','faceBrow','faceEar'];// 그림에서 지정하는 도구: 안내줄의 순서 안내를 다른 알림이 덮지 않게
+const PLACE_MODES=['pivot','extraPivot','spine','faceMouth','faceBrow','faceEar'];// 그림에서 지정하는 도구: 안내줄의 순서 안내를 다른 알림이 덮지 않게
 function setMode(m){
   setTouchPreview(false);
-  const PLACE=['pivot','extraPivot','spine','branch','faceMouth','faceBrow','faceEar'];
+  const PLACE=['pivot','extraPivot','spine','faceMouth','faceBrow','faceEar'];
   if(PLACE.includes(m)&&!PLACE.includes(mode))placeReturn=mode;
   // 3-M: 나눠 그리던 올가미가 남아 있으면 도구를 바꿀 때 닫아서 반영한다(그린 사람은 쓰려고 그린 것)
   if(mode!==m&&mode==='lasso'&&lassoSegments.flat().length>=3)finishSegmentedLasso();
@@ -205,8 +205,7 @@ function setMode(m){
   brush:'붓을 선택했습니다. 움직일 부분을 칠해 주세요.',
   erase:'지우개를 선택했습니다. 선택한 영역에서 뺄 곳을 지워 주세요.',
   ellipse:'도형을 선택했습니다. 끌어서 그린 뒤 손잡이나 두 손가락으로 다듬으세요.',
-  edit:'이동을 선택했습니다. 영역을 끌어 위치를 옮기세요.',
-  branch:'가지 선 도구를 선택했습니다. 기존 선에서 이어질 방향을 그려 주세요.'
+  edit:'이동을 선택했습니다. 영역을 끌어 위치를 옮기세요.'
  };
  if(toolHints[m])setStatus(toolHints[m]);
  // 폰형 화면은 안내줄이 좁다: '○○을 선택했습니다.'를 빼고 할 일만 남긴다
@@ -264,7 +263,7 @@ document.addEventListener('visibilitychange',()=>{
 applyPlayerVisibility();
 window.MotionPadDebug=Object.freeze({
   dev:{addEllipse:(x,y,rx,ry)=>addEllipse(x,y,rx,ry),hitName:(x,y)=>hit(x,y)?.name||null,resting:()=>zones.filter(z=>zoneOff(z)).map(z=>z.name),zoneLayers:()=>zones.map(z=>z.layer),touchZones:()=>zones.map(touchZone),sfxFile:()=>mySound(sfxType)?.blob.size||0,sounds:()=>mySounds.map(s=>({id:s.id,name:s.name,size:s.blob.size})),materials:()=>materialsState(),mode:()=>mode,pick:(x,y)=>{const p=pickAt(x,y);return {layer:p.layer?.id||null,material:p.mat?.name||null}},soundFor:(zoneName,x,y)=>{const z=zones.find(v=>v.name===zoneName)||{id:'probe'};touchPick=x==null?null:pickAt(x,y);const s=soundFor(z);touchPick=null;return s},layers:()=>historyLayers(),transition:(changes,kind,dur)=>transitionLayers(changes,kind,dur),fading:()=>!!layerFade,sparkleCount:()=>sparkles.length,blinkClosed:(eye,x,y)=>{const p=blinkPatches[eye];if(!p)return null;paintBlinkPatch(1,p,0);const c=blinkCanvas(renderWidth,renderHeight),g=c.getContext('2d');g.drawImage(bitmap,0,0);drawBlinkLayer(g,p);return [...g.getImageData(Math.round(x*renderWidth),Math.round(y*renderHeight),1,1).data]},markHit:(name,x,y)=>markHit(zones.find(v=>v.name===name),{x,y},1),crackAlpha:(name,x,y)=>{const z=zones.find(v=>v.name===name);return z?crackMask(z).getContext('2d').getImageData(Math.round(x*(TILE-1)),Math.round(y*(TILE-1)),1,1).data[3]:null},pixel:(x,y)=>{if(!bitmap)return null;const g=bitmap.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(bitmap.width-1,Math.round(x*bitmap.width))),Math.max(0,Math.min(bitmap.height-1,Math.round(y*bitmap.height))),1,1).data]},crop:(x,y,w,h)=>applyCrop({x,y,w,h}),sampleBackground:(x,y)=>{if(!backgroundPlate)return null;const c=backgroundPlate,g=c.getContext('2d');return [...g.getImageData(Math.max(0,Math.min(c.width-1,Math.round(x*c.width))),Math.max(0,Math.min(c.height-1,Math.round(y*c.height))),1,1).data]},sfxLoaded:()=>[...builtinSfxBuffers.values()].filter(v=>v&&v.duration>0).length,baseMaskAlpha:(x,y)=>{if(!baseMaskCanvas)return null;const c=baseMaskCanvas;return c.getContext('2d').getImageData(Math.round(x*383),Math.round(y*383),1,1).data[3]}},
-  maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,branchTip:z.branchTip,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
+  maskStats(){return zones.map(z=>{const c=rawMaskCanvas(z),d=c.getContext('2d').getImageData(0,0,TILE,TILE).data;let count=0,cx=0,cy=0;for(let i=0;i<TILE*TILE;i++){if(d[i*4+3]>100){count++;cx+=i%TILE;cy+=Math.floor(i/TILE)}}return {id:z.id,name:z.name,kind:z.kind,count,centroid:count?[cx/count/TILE,cy/count/TILE]:null}})},state(){return {base:{name:getBase()?.name||null,clip:baseClipEnabled,exclude:baseBackgroundExclude,edge:baseEdge,backgroundReady:!!backgroundPlate},renderer:gl?'webgl':'canvas',fps,theme:document.documentElement.dataset.theme||'violet',image:[renderWidth,renderHeight],zones:zones.map(z=>({stroking:!!z.stroking,mx:+(z.motionX||0).toFixed(5),my:+(z.motionY||0).toFixed(5),rot:+(z.rotAngle||0).toFixed(4),env:+(z.autoEnv??1).toFixed(3),cut:!!z.tailCutout,name:z.name,kind:z.kind,pivot:[z.pivotX,z.pivotY],motion:[z.motionX,z.motionY,z.motionScale],gesture:[z.tapGain,z.dragGain,z.holdGain,z.flickGain]})),ambient:{...ambient},chains:zones.map(z=>({spineTip:z.spineTip,spineMid:z.spineMid,wind:[z.windX,z.windY],extraPivots:z.extraPivots?.length||0}))}}
 });
 // 3-M 방향 다이얼: 바람·흐름 방향을 끌어서 돌린다. 값은 숨은 input(각도, 오른쪽 0° · 아래 90°)에 담겨 기존 연결을 그대로 쓴다.
 for(const dial of document.querySelectorAll('.dirDial')){
